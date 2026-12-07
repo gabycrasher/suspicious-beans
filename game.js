@@ -23,7 +23,7 @@ const TWISTS = {
   agents: '👯 TWIST: Double Agents — one extra imposter!'
 };
 const TWIST_SHORT = { lightning: '⚡ Lightning round', double: '💰 Double points', agents: '👯 Double Agents' };
-const TYPES = { t:['⏱','a time (e.g. "20 min")'], n:['🔢','a number'], m:['💰','an amount of money'], a:['🎂','an age'], s:['📊','a number from 1 to 10'], p:['👤','someone in this lobby'], w:['💬','a word or two'], l:['📍','a place'] };
+const TYPES = { t:['⏱','a time (e.g. "20 min")'], n:['🔢','a number'], m:['💰','an amount of money'], a:['🎂','an age'], s:['📊','a number from 1 to 10'], p:['👤','a person — type their name'], w:['💬','a word or two'], l:['📍','a place'] };
 
 const PERKS = {
   overtime: { n:'Overtime', e:'⏳', r:'common', d:'Add 1 minute to the discussion timer.', ph:['discuss'] },
@@ -207,7 +207,7 @@ const impCount = (n, set) => set.imps === 'auto' ? Math.max(1, Math.floor(n / 3)
 function hostStart(mode, saved){
   closeNet();
   if (mode === 'mature') LS.set('adult', true);
-  H.S = saved || { code: genCode(), mode, hostPid: ME.pid, players: {}, order: [], banned: [], settings: { disc: 5, imps: 'auto', dares: true, hostPlays: true, every: 2, startLevel: 1 }, done: 0, round: 0, phase: 'lobby', r: null, created: Date.now() };
+  H.S = saved || { code: genCode(), mode, hostPid: ME.pid, players: {}, order: [], banned: [], settings: { disc: 5, imps: 'auto', dares: true, hostPlays: true, every: 2, startLevel: 1, room: true }, done: 0, round: 0, phase: 'lobby', r: null, created: Date.now() };
   H.S.hostPid = ME.pid;
   if (!H.S.players[ME.pid]) addPlayer(ME.pid, ME.name, ME.av, false);
   H.S.players[ME.pid].online = true;
@@ -290,7 +290,7 @@ function removePlayer(pid, ban){
   const r = S.r;
   if (r && r.players.includes(pid)) {
     r.players = r.players.filter(id => id !== pid);
-    delete r.answers[pid]; delete r.votes[pid]; delete r.ready[pid];
+    delete r.answers[pid]; delete r.votes[pid]; delete r.ready[pid]; if (r.seen) delete r.seen[pid];
     for (const k in r.votes) r.votes[k] = r.votes[k].filter(t => t !== pid);
     const idx = r.order.indexOf(pid);
     if (idx >= 0) { r.order.splice(idx, 1); if (r.spk >= 0) { if (idx < r.spk) r.spk--; if (r.spk >= r.order.length) r.spk = -1; } }
@@ -308,6 +308,7 @@ function checkProgress(){
   const S = H.S, r = S && S.r; if (!r) return;
   const on = r.players.filter(id => S.players[id] && S.players[id].online);
   if (S.phase === 'answer' && r.players.every(id => id in r.answers)) toDiscuss();
+  else if (S.phase === 'peek' && on.length && on.every(id => r.seen[id])) beginDiscuss();
   else if (S.phase === 'discuss' && on.length && on.every(id => r.ready[id])) toVote();
   else if (S.phase === 'vote' && on.length && on.every(id => r.votes[id])) toReveal();
 }
@@ -326,6 +327,7 @@ function hostRecv(pid, d){
     case 'leave': removePlayer(pid, false); return;
     case 'answer': if (S.phase === 'answer' && inR && !(pid in r.answers)) { r.answers[pid] = cleanAns(d.text); checkProgress(); } break;
     case 'ready': if (S.phase === 'discuss' && inR) { r.ready[pid] = !!d.v; checkProgress(); } break;
+    case 'seen': if (S.phase === 'peek' && inR) { r.seen[pid] = 1; checkProgress(); } break;
     case 'done': if (S.phase === 'discuss' && r.spk >= 0 && (r.order[r.spk] === pid || admin)) { r.spk++; if (r.spk >= r.order.length) r.spk = -1; } break;
     case 'vote':
       if (S.phase === 'vote' && inR && !r.votes[pid] && Array.isArray(d.ids)) {
@@ -341,7 +343,7 @@ function hostRecv(pid, d){
     case 'start': if (admin && S.phase === 'lobby') startRound(); break;
     case 'next': if (admin && S.phase === 'reveal') startRound(); break;
     case 'tolobby': if (admin) { S.phase = 'lobby'; S.r = null; for (const id of S.order) S.players[id].waiting = false; } break;
-    case 'skip': if (admin) { if (S.phase === 'answer') toDiscuss(); else if (S.phase === 'discuss') toVote(); else if (S.phase === 'vote') toReveal(); } break;
+    case 'skip': if (admin) { if (S.phase === 'answer') toDiscuss(); else if (S.phase === 'peek') beginDiscuss(); else if (S.phase === 'discuss') toVote(); else if (S.phase === 'vote') toReveal(); } break;
     case 'kick': if (admin) removePlayer(String(d.pid), true); return;
     case 'settings': if (admin && S.phase === 'lobby') applySettings(d.s); break;
     case 'endlobby': if (admin) endLobby(); return;
@@ -356,6 +358,7 @@ function applySettings(s){
   if ([1,2,3].includes(+s.every)) st.every = +s.every;
   if ('dares' in s) st.dares = !!s.dares;
   if ('hostPlays' in s) st.hostPlays = !!s.hostPlays;
+  if ('room' in s) st.room = !!s.room;
   if ([1,2,3,4,5].includes(+s.lvl) && +s.lvl !== nextLevel(S)) { st.startLevel = +s.lvl; S.done = 0; }
 }
 function pickQuestion(mode, level){
@@ -383,7 +386,7 @@ function startRound(){
   const ansSec = [90, 80, 70, 60, 50][level - 1];
   S.r = { n: ++S.round, level, twist, qid: q.id, type: q.type, crewQ: swap ? q.b : q.a, impQ: swap ? q.a : q.b, players: parts, imps: shuffle(parts).slice(0, impN), impN,
           answers: {}, ansEnds: Date.now() + ansSec * 1000, order: [], spk: -1, ready: {}, discEnds: 0, votes: {}, voteEnds: 0,
-          perks: {}, garlic: {}, veto: {}, dbl: {}, lucky: {}, drops: {}, rv: null };
+          perks: {}, garlic: {}, veto: {}, dbl: {}, lucky: {}, drops: {}, rv: null, room: !!S.settings.room, seen: {}, peekEnds: 0 };
   S.phase = 'answer';
   queueBroadcast(); return true;
 }
@@ -391,8 +394,14 @@ function toDiscuss(){
   const S = H.S, r = S.r; if (!r || S.phase !== 'answer') return;
   for (const id of r.players) if (!(id in r.answers)) r.answers[id] = '🤷 (no answer)';
   r.order = shuffle(r.players); r.spk = 0; r.ready = {};
+  if (r.room) { r.seen = {}; r.peekEnds = Date.now() + 15000; S.phase = 'peek'; queueBroadcast(); return; }
+  beginDiscuss();
+}
+/* same-room mode: everyone peeks at the real question, it vanishes, then the debate timer starts */
+function beginDiscuss(){
+  const S = H.S, r = S.r; if (!r || (S.phase !== 'peek' && S.phase !== 'answer')) return;
   let mins = S.settings.disc; if (r.twist === 'lightning') mins = Math.max(1.5, mins / 2);
-  r.discEnds = Date.now() + mins * 60000 + 5000;
+  r.discEnds = Date.now() + mins * 60000 + (r.room ? 0 : 5000);
   S.phase = 'discuss'; queueBroadcast();
 }
 function toVote(){
@@ -445,11 +454,15 @@ function toReveal(){
     const victim = caught.length ? pick(caught) : susCrew.length ? pick(susCrew) : pick(r.players);
     dare = { pid: victim, text: pick(window.DARES[S.mode]) };
   }
+  /* loot meter: correct vote = 1 star, escaping as imposter = 2 stars, 3 stars = guaranteed loot box */
+  r.stars = {};
   for (const id of r.players) {
-    const isImp = r.imps.includes(id); let ch = .28 + (r.level - 1) * .04, adv = false;
-    if (isImp) { if (caught.includes(id)) ch = .15; else { ch = 1; adv = true; } }
-    else if ((r.votes[id] || []).some(t => r.imps.includes(t))) ch += .25;
-    if (rnd() < ch) r.drops[id] = rollPerk(adv);
+    const p = S.players[id]; if (!p) continue;
+    const isImp = r.imps.includes(id);
+    const gain = isImp ? (caught.includes(id) ? 0 : 2) : ((r.votes[id] || []).some(t => r.imps.includes(t)) ? 1 : 0);
+    r.stars[id] = gain; p.stars = (p.stars || 0) + gain;
+    if (p.stars >= 3) { p.stars -= 3; r.drops[id] = rollPerk(isImp || r.level >= 4); }
+    else if (gain && rnd() < .1) r.drops[id] = rollPerk(false);
   }
   const innocents = shuffle(crew).sort((a, b) => tally[a] - tally[b]);
   const keep = crew.length >= 3 && rnd() < .4 ? 2 : 1;
@@ -535,6 +548,7 @@ function hostTick(){
   const S = H.S; if (!S) return; const now = Date.now(), r = S.r;
   if (r) {
     if (S.phase === 'answer' && now > r.ansEnds) toDiscuss();
+    else if (S.phase === 'peek' && now > r.peekEnds) beginDiscuss();
     else if (S.phase === 'discuss' && now > r.discEnds) toVote();
     else if (S.phase === 'vote' && now > r.voteEnds) toReveal();
   }
@@ -578,13 +592,14 @@ function viewFor(pid){
       const o = { pid: id, name: q.name, av: q.av, score: q.score, on: q.online, spec: q.spec, wait: q.waiting, host: id === S.hostPid, inR: !!(r && r.players.includes(id)) };
       if (r && ph === 'answer') o.ans = id in r.answers;
       if (r && ph === 'discuss') o.rdy = !!r.ready[id];
+      if (r && ph === 'peek') o.seen = !!(r.seen && r.seen[id]);
       if (r && ph === 'vote') o.voted = !!r.votes[id];
       return o;
     }),
-    me: { pid, inR, spec: !!me.spec, wait: !!me.waiting }
+    me: { pid, inR, spec: !!me.spec, wait: !!me.waiting, stars: me.stars || 0 }
   };
   if (r && ph !== 'lobby') {
-    const R = v.r = { n: r.n, level: r.level, type: r.type, impN: r.impN, twist: r.twist, order: [], spk: -1 };
+    const R = v.r = { n: r.n, level: r.level, type: r.type, impN: r.impN, twist: r.twist, order: [], spk: -1, room: !!r.room };
     if (inR) v.me.perk = r.perks[pid] || null;
     if (ph === 'answer') {
       R.ends = r.ansEnds;
@@ -592,9 +607,10 @@ function viewFor(pid){
     } else {
       R.q = r.crewQ; R.order = r.order; R.spk = r.spk; R.answers = r.players.map(id => ({ pid: id, a: r.answers[id] }));
       if (inR) { v.me.role = isImp ? 'imp' : 'crew'; v.me.myQ = isImp ? r.impQ : r.crewQ; v.me.ans = r.answers[pid]; }
+      if (ph === 'peek') { R.ends = r.peekEnds; v.me.seen = !!(r.seen && r.seen[pid]); }
       if (ph === 'discuss') { R.ends = r.discEnds; v.me.ready = !!r.ready[pid]; }
       if (ph === 'vote') { R.ends = r.voteEnds; v.me.vote = r.votes[pid] || null; }
-      if (ph === 'reveal') { R.rv = r.rv; v.me.drop = r.drops[pid] || null; }
+      if (ph === 'reveal') { R.rv = r.rv; v.me.drop = r.drops[pid] || null; v.me.starGain = (r.stars && r.stars[pid]) || 0; }
     }
   }
   return v;
@@ -710,6 +726,8 @@ function onView(v, now){
       if (v.r.twist) setTimeout(() => { toast(TWISTS[v.r.twist], true); sfx('boing'); }, 1400);
     }
     if (v.phase === 'vote') { sfx('ding'); vib(50); }
+    if (v.phase === 'peek') { sfx('whoosh'); vib(60); }
+    if (v.phase === 'discuss' && v.r.room) { sfx('boing'); vib([120, 60, 120]); }
     if (v.phase === 'lobby' && prev && prev.phase !== 'lobby') closeSheet();
   }
   render();
@@ -742,9 +760,9 @@ function render(){
   if (key !== lastKey) {
     lastKey = key;
     if (V.phase !== 'reveal' && UI.anim) { UI.anim.cancel(); UI.anim = null; }
-    ({ lobby: drawLobby, answer: drawAnswer, discuss: drawDiscuss, vote: drawVote, reveal: drawReveal })[V.phase]();
+    ({ lobby: drawLobby, answer: drawAnswer, peek: drawPeek, discuss: drawDiscuss, vote: drawVote, reveal: drawReveal })[V.phase]();
   }
-  ({ lobby: patchLobby, answer: patchAnswer, discuss: patchDiscuss, vote: patchVote, reveal: () => {} })[V.phase]();
+  ({ lobby: patchLobby, answer: patchAnswer, peek: patchPeek, discuss: patchDiscuss, vote: patchVote, reveal: () => {} })[V.phase]();
   if (V.r && V.r.ends) $$('[data-ends]').forEach(el => { el.dataset.ends = V.r.ends; });
   renderTop(); renderDock();
 }
@@ -752,6 +770,7 @@ function screenKey(){
   const v = V, base = `${v.phase}|${v.round}|${v.me.inR}|${v.isHost}|${v.code}|${v.mode}`;
   if (v.phase === 'answer') return base + '|' + (v.me.ans != null);
   if (v.phase === 'vote') return base + '|' + !!v.me.vote;
+  if (v.phase === 'peek') return base + '|' + !!v.me.seen;
   if (v.phase === 'reveal') return base + '|' + v.r.rv.at;
   return base;
 }
@@ -870,12 +889,17 @@ function drawLobby(){
     $('#copy').onclick = () => copyText(url);
     $('#startBtn').onclick = () => { sfx('pop'); send({ t: 'start' }); };
     $('#endBtn').onclick = confirmEnd;
-    $$('#settings select, #settings input').forEach(el => el.onchange = () => send({ t: 'settings', s: { disc: $('#sDisc').value, imps: $('#sImps').value, lvl: $('#sLvl').value, every: $('#sEvery').value, dares: $('#sDares').checked, hostPlays: $('#sPlay').checked } }));
+    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: $('#sDisc').value, imps: $('#sImps').value, lvl: $('#sLvl').value, every: $('#sEvery').value, dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
+    $$('#settings select, #settings input').forEach(el => el.onchange = () => sendSet());
+    $$('#sRoom button').forEach(b => b.onclick = () => { sendSet({ room: b.dataset.v === '1' }); sfx('click'); });
   } else $('#leaveBtn').onclick = async () => { if (await ask('Leave the lobby?', 'You can rejoin with the room password.', '🚪 Leave', 'Stay')) { send({ t: 'leave' }); setTimeout(() => { leaveRoom(); render(); }, 300); } };
 }
 function settingsHTML(){
   const s = V.set;
   return `<div class="card" id="settings"><h3>⚙️ Game settings</h3>
+  <div class="lbl">Where are you playing?</div>
+  <div class="seg" id="sRoom"><button data-v="1">🛋️ Same room</button><button data-v="0">🌍 Online</button></div>
+  <p class="small muted" id="roomHint" style="margin:4px 0 12px"></p>
   <div class="sgrid">
     <label>🗣️ Discussion time<select id="sDisc">${[2,3,4,5,6,7,8].map(m => `<option value="${m}" ${s.disc == m ? 'selected' : ''}>${m} minutes</option>`).join('')}</select></label>
     <label>🔪 Imposters<select id="sImps"><option value="auto">Auto (1 per 3 beans)</option>${[1,2,3,4].map(n => `<option value="${n}" ${s.imps == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -898,9 +922,11 @@ function patchLobby(){
     const n = playing.filter(p => p.on && (p.pid !== V.hostPid || V.set.hostPlays)).length;
     $('#startBtn').disabled = n < 3;
     const k = impCount(n, V.set);
+    $$('#sRoom button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === !!V.set.room));
+    $('#roomHint').textContent = V.set.room ? 'Answers stay on each phone. After the real question flashes up, everyone turns their screen around to show their answer.' : 'Answers show up on everyone’s screen. Best when you’re in different places, e.g. on a video call.';
     $('#startHint').textContent = n < 3 ? `Waiting for at least 3 players (${n} right now)` : `${n} players · ${k} imposter${k > 1 ? 's' : ''} · ${V.set.disc} min to argue`;
   } else if ($('#rules')) {
-    $('#rules').innerHTML = `⚙️ <b>${V.set.disc} min</b> discussion · imposters: <b>${V.set.imps === 'auto' ? 'auto' : V.set.imps}</b> · dares <b>${V.set.dares ? 'on' : 'off'}</b> · level up every <b>${V.set.every}</b> round${V.set.every > 1 ? 's' : ''}`;
+    $('#rules').innerHTML = `${V.set.room ? '🛋️ <b>Same room</b>' : '🌍 <b>Online</b>'} · ⚙️ <b>${V.set.disc} min</b> discussion · imposters: <b>${V.set.imps === 'auto' ? 'auto' : V.set.imps}</b> · dares <b>${V.set.dares ? 'on' : 'off'}</b> · level up every <b>${V.set.every}</b> round${V.set.every > 1 ? 's' : ''}`;
   }
 }
 function plHTML(p, o = {}){
@@ -937,7 +963,7 @@ async function confirmEnd(){
 /* ---------- answer phase ---------- */
 function roundBanner(){
   const r = V.r;
-  return `<div class="center" style="margin-top:6px"><span class="chip">Round ${r.n}</span> <span class="chip">LEVEL ${r.level} · ${lvlName(r.level)} ${lvlEmoji(r.level)}</span>${r.twist ? ` <span class="chip">${TWIST_SHORT[r.twist]}</span>` : ''}</div>`;
+  return `<div class="center" style="margin-top:6px"><span class="chip">Round ${r.n}</span> <span class="chip">LEVEL ${r.level} · ${lvlName(r.level)} ${lvlEmoji(r.level)}</span>${r.twist ? ` <span class="chip">${TWIST_SHORT[r.twist]}</span>` : ''}${r.room ? ' <span class="chip">🛋️ Same room</span>' : ''}</div>`;
 }
 function drawAnswer(){
   const r = V.r, me = V.me; UI.seenPl = new Set();
@@ -948,8 +974,7 @@ function drawAnswer(){
       <div class="shh">🤫 DON'T SHOW ANYONE THIS</div>
       <div class="qbox hid" id="qbox"><div class="qt">${esc(me.q)}</div><div class="cover">👀 Hide your screen, then tap</div></div>
       <div class="hint">${T[0]} Answer with ${T[1]}</div>
-      ${r.type === 'p' ? `<div class="row chips">${V.players.filter(p => p.inR).map(p => `<button class="btn sm white pchip" data-n="${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div>` : ''}
-      <input id="ans" maxlength="40" placeholder="Your answer…" autocomplete="off" value="${esc(UI.draft)}">
+      <input id="ans" maxlength="40" placeholder="Type your answer…" autocomplete="off" value="${esc(UI.draft)}">
       <button class="btn pink big" id="sendAns" style="margin-top:12px">🔒 Lock it in</button>
       <div class="timer" data-ends="${r.ends}"></div>
       <p class="small muted">Nobody knows who the imposter is yet — not even the imposter. 😶</p>
@@ -970,7 +995,6 @@ function drawAnswer(){
     inp.oninput = () => UI.draft = inp.value;
     const go = () => { const t = inp.value.trim(); if (!t) { toast('Type an answer first ✍️'); inp.focus(); return; } if (send({ t: 'answer', text: t })) { UI.draft = ''; sfx('pop'); vib(30); } };
     $('#sendAns').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-    $$('.pchip').forEach(b => b.onclick = () => { inp.value = b.dataset.n; UI.draft = inp.value; sfx('click'); });
   }
 }
 function patchAnswer(){
@@ -982,6 +1006,7 @@ function patchAnswer(){
 /* ---------- discussion ---------- */
 function drawDiscuss(){
   const r = V.r;
+  if (r.room) return drawRoomDiscuss();
   let h = `<div class="card qcard"><div class="lbl">The real question was</div><h2>${esc(r.q)}</h2></div>
   <div class="row" style="justify-content:center;gap:14px"><div class="timer big" data-ends="${r.ends}"></div>${V.me.inR ? `<button class="chip rolechip" id="roleChip">🫣 My role</button>` : ''}</div>
   <div class="answers" id="answers">${r.order.map((pid, i) => { const p = P(pid), a = r.answers.find(x => x.pid === pid); return `<div class="ans" data-pid="${esc(pid)}" style="animation-delay:${(i * .35).toFixed(2)}s">${beanSVG(p.av)}<div class="a">${esc(a ? a.a : '')}</div><div class="nm">${esc(p.name)}${pid === ME.pid ? ' (you)' : ''}</div></div>`; }).join('')}</div>
@@ -994,6 +1019,49 @@ function drawDiscuss(){
   if ($('#readyBtn')) $('#readyBtn').onclick = () => { send({ t: 'ready', v: !V.me.ready }); sfx('click'); };
   UI.lastSpk = null;
   setTimeout(() => roleModal(false), Math.min(2500, r.order.length * 350 + 400));
+}
+/* same room: the real question flashes up privately, then vanishes */
+function drawPeek(){
+  const r = V.r, me = V.me;
+  let h = roundBanner();
+  if (me.inR && !me.seen) {
+    const imp = me.role === 'imp';
+    h += `<div class="card center"><div class="shh">🤫 KEEP YOUR SCREEN HIDDEN</div>
+      <div class="big-emoji" style="margin-top:12px">${imp ? '😈' : '😇'}</div>
+      <h2 style="color:${imp ? '#ff4b4b' : '#2fbf7f'}">${imp ? "YOU'RE THE IMPOSTER!" : "You're CREW"}</h2>
+      ${imp ? `<p>Your question was:</p><div class="qmini">${esc(me.myQ)}</div><p>The <b>REAL</b> question everyone else got:</p>` : '<p>The question was:</p>'}
+      <div class="qmini hot" style="font-size:24px">${esc(r.q)}</div>
+      <p>Your answer: <b class="accent" style="font-size:20px">${esc(me.ans)}</b></p>
+      <p class="small muted">${imp ? 'Memorise it — it disappears in a few seconds. Then defend your answer like it fits. 🧢' : (r.impN > 1 ? r.impN + ' imposters' : 'One imposter') + ' answered a different question. Spot the answer that doesn’t fit!'}</p>
+      <div class="timer" data-ends="${r.ends}"></div>
+      <button class="btn mint big" id="seenBtn" style="margin-top:8px">✅ Got it — hide it</button></div>`;
+  } else if (me.inR) {
+    h += `<div class="card center"><div class="big-emoji">🙈</div><h2>Question hidden!</h2><p class="muted">Waiting for everyone to finish peeking… next, you turn your screen around.</p><div class="timer" data-ends="${r.ends}"></div></div>`;
+  } else {
+    h += `<div class="card center"><div class="big-emoji wiggle">👀</div><h2>Everyone's peeking at the real question…</h2><p class="muted">Screens down! The debate starts in a moment.</p><div class="timer big" data-ends="${r.ends}"></div></div>`;
+  }
+  h += `<p class="center muted" id="doneCount"></p>`;
+  $('#app').innerHTML = h;
+  if ($('#seenBtn')) $('#seenBtn').onclick = () => { send({ t: 'seen' }); sfx('pop'); };
+}
+function patchPeek(){
+  const inR = V.players.filter(p => p.inR);
+  $('#doneCount').textContent = `${inR.filter(p => p.seen).length}/${inR.length} done peeking`;
+}
+/* same room: your phone shows only YOUR answer, huge, for turning around */
+function drawRoomDiscuss(){
+  const r = V.r, me = V.me;
+  let h = `<div class="center"><div class="timer big" data-ends="${r.ends}"></div></div>`;
+  if (me.inR) {
+    const p = P(ME.pid), txt = String(me.ans || ''), len = [...txt].length;
+    const fs = Math.round(Math.min(130, Math.max(34, Math.min(innerWidth, 760) * 1.7 / (len + 2))));
+    h += `<div class="showcard" style="background:${COLORS[validAv(p.av).c]}"><div class="turn">👉 Turn your screen around 👈</div>${beanSVG(p.av)}<div class="giant" style="font-size:${fs}px">${esc(txt)}</div><div class="who">— ${esc(p.name)}</div></div>`;
+  } else {
+    h += `<div class="card center"><div class="big-emoji wiggle">🗣️</div><h2>Debate time!</h2><p class="muted">Everyone's showing their answer on their phone. Defend, accuse, repeat.</p></div>`;
+  }
+  h += `<div class="card center" id="spot"></div><p class="center small muted">When the timer runs out, voting starts.</p>`;
+  $('#app').innerHTML = h;
+  UI.lastSpk = null;
 }
 function patchDiscuss(){
   const r = V.r, spk = r.spk >= 0 ? r.order[r.spk] : null;
@@ -1009,7 +1077,7 @@ function patchDiscuss(){
   $('#spot').innerHTML = s;
   if ($('#doneBtn')) $('#doneBtn').onclick = () => { send({ t: 'done' }); sfx('click'); };
   const inR = V.players.filter(p => p.inR), rd = inR.filter(p => p.rdy).length;
-  $('#readyCount').textContent = `${rd}/${inR.length} ready to vote — when everyone’s ready, voting starts early`;
+  if ($('#readyCount')) $('#readyCount').textContent = `${rd}/${inR.length} ready to vote — when everyone’s ready, voting starts early`;
   const b = $('#readyBtn'); if (b) { b.textContent = V.me.ready ? '✋ Wait, I’m not ready' : '🗳️ I’m ready to vote'; b.className = 'btn big ' + (V.me.ready ? 'white' : 'mint'); }
 }
 function roleModal(force){
@@ -1073,7 +1141,7 @@ function drawReveal(){
 function afterHTML(){
   const r = V.r, rv = r.rv, me = V.me, myD = rv.deltas[ME.pid];
   let h = `<div class="card center"><div class="lbl">The imposter's question</div><h3>${esc(rv.impQ)}</h3><div class="lbl" style="margin-top:10px">The crew's question</div><h3>${esc(rv.crewQ)}</h3></div>`;
-  if (myD != null) h += `<div class="card center"><div class="lbl">Your round</div><div class="pts">+${myD}</div>${rv.lucky.includes(ME.pid) ? '<div class="small">🍀 Lucky Coin ×1.5</div>' : ''}${r.twist === 'double' ? '<div class="small">💰 Double points round</div>' : ''}</div>`;
+  if (myD != null) h += `<div class="card center"><div class="lbl">Your round</div><div class="pts">+${myD}</div>${rv.lucky.includes(ME.pid) ? '<div class="small">🍀 Lucky Coin ×1.5</div>' : ''}${r.twist === 'double' ? '<div class="small">💰 Double points round</div>' : ''}${starHTML(true)}</div>`;
   if (me.drop) h += `<div class="card center" id="lootCard"><div class="loot"><button class="lootbox" id="lootBtn">🎁</button><b>You found loot! Tap to open</b></div></div>`;
   if (rv.dare) h += `<div class="card dare center"><div class="lbl">🎲 Dare time for</div><h2>${esc(P(rv.dare.pid).name)}${rv.dare.pid === ME.pid ? ' (YOU 😬)' : ''}</h2><p class="dtext">${esc(rv.dare.text)}</p></div>`;
   if (rv.awards.length) h += `<div class="card"><h3>🏅 Awards</h3><div class="awards">${rv.awards.map(a => `<div class="aw">${beanSVG(P(a.pid).av)}<div><b>${a.e} ${a.t}</b><div class="small muted">${esc(P(a.pid).name)}</div></div></div>`).join('')}</div></div>`;
@@ -1084,6 +1152,13 @@ function afterHTML(){
     <div class="row" style="margin-top:12px"><button class="btn grow white" id="lobbyBtn">🏠 Back to lobby</button><button class="btn grow red" id="endBtn2">🛑 End lobby</button></div>`;
   else h += `<p class="center muted">⏳ Waiting for the host to start the next round…</p>`;
   return h;
+}
+function starHTML(after){
+  const n = V.me.stars || 0, g = V.me.starGain || 0, amImp = V.r && V.r.rv && V.r.rv.imps.includes(ME.pid);
+  const meter = '⭐'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n));
+  let line = `${3 - n} more ⭐ until a guaranteed loot box`;
+  if (after) line = (g ? `+${g} ⭐ for ${amImp ? 'escaping' : 'a correct vote'}! ` : 'No stars this round. ') + (V.me.drop ? 'You found loot! 🎁' : line);
+  return `<div style="margin-top:10px"><div class="lbl">Loot meter</div><div class="stars">${meter}</div><div class="small">${line}</div></div>`;
 }
 function bindAfter(){
   if ($('#nextBtn')) $('#nextBtn').onclick = () => { sfx('pop'); send({ t: 'next' }); };
@@ -1197,7 +1272,7 @@ function renderDock(){
   const ph = V.phase; let h = '';
   if (V.isHost && ph !== 'lobby') h += `<button class="btn sm purple" id="dAdmin">👑</button>`;
   if (!V.me.spec) h += `<button class="btn sm white" id="dBag">🎒 ${bag().length}</button>`;
-  if (['discuss', 'vote', 'reveal'].includes(ph) && !V.me.spec) h += REACTS[V.mode].map(e => `<button class="rx" data-e="${e}">${e}</button>`).join('');
+  if ((ph === 'vote' || ph === 'reveal' || (ph === 'discuss' && !(V.r && V.r.room))) && !V.me.spec) h += REACTS[V.mode].map(e => `<button class="rx" data-e="${e}">${e}</button>`).join('');
   if (!h) { d.innerHTML = ''; return; }
   d.innerHTML = `<div class="in">${h}</div>`;
   if ($('#dBag')) $('#dBag').onclick = () => bagSheet();
@@ -1228,7 +1303,7 @@ function floatReact(e, pid){
   $('#floaters').appendChild(el); setTimeout(() => el.remove(), 2700);
 }
 function adminSheet(){
-  const skip = { answer: '⏭ Stop waiting — show the answers now', discuss: '⏭ End the discussion — start voting', vote: '⏭ Close the vote — reveal now' }[V.phase];
+  const skip = { answer: '⏭ Stop waiting — show the answers now', peek: '⏭ Hide the question — start the debate now', discuss: '⏭ End the discussion — start voting', vote: '⏭ Close the vote — reveal now' }[V.phase];
   sheet(`<h2>👑 Host controls</h2><p class="small muted">You're playing too, so nothing here shows you secret info.</p>
     ${skip ? `<button class="btn full blue" id="aSkip" style="margin-top:8px">${skip}</button>` : ''}
     <h3 style="margin-top:16px">Beans</h3>
@@ -1251,7 +1326,7 @@ function bagSheet(){
     ${ids.length ? `<div class="perkgrid">${ids.map(id => { const p = PERKS[id], rr = RAR[p.r]; return `<div class="perkcard ${p.r}"><span class="cnt">${counts[id]}</span><div class="pe">${p.e}</div><div class="pn">${p.n}</div><span class="rar" style="background:${rr.c}">${rr.l}</span><div class="pd">${p.d}<br><i>When: ${p.ph.map(x => ({ answer: 'answering', discuss: 'discussion', vote: 'voting' })[x]).join(' / ')}</i></div>${canUse(id) ? `<button class="btn sm pink" data-use="${id}">Use it</button>` : ''}</div>`; }).join('')}</div>`
       : `<div class="center" style="padding:20px"><div class="big-emoji">🕸️</div><p>Empty! Win rounds to find loot.</p></div>`}
     <h3 style="margin-top:18px">How to get more</h3>
-    <p class="small">After every round there’s a chance of loot. Catch the imposter = better chance. Escape as the imposter = guaranteed loot with boosted luck. Higher levels drop more.</p>
+    <p class="small">Win rounds to fill your ⭐ loot meter: a correct vote = 1 star, escaping as the imposter = 2 stars. <b>3 stars = a guaranteed loot box.</b> Every win also has a small chance of a surprise bonus drop. Imposter boxes and Level 4+ boxes roll luckier.</p>${V && V.me && !V.me.spec && inRoom() ? `<div class="center">${starHTML(false)}</div>` : ''}
     <div class="odds">${Object.values(RAR).map(r => `<div style="border-color:${r.c}"><b style="color:${r.c}">${r.l}</b><br>${r.p}%</div>`).join('')}</div>
     ${V && !V.isHost && inRoom() ? `<button class="btn full white" id="bagLeave" style="margin-top:18px">🚪 Leave this lobby</button>` : ''}`);
   $$('[data-use]').forEach(btn => btn.onclick = () => usePerkUI(btn.dataset.use));
@@ -1296,7 +1371,8 @@ function howSheet(){
     <li><b class="n">5</b><div>🎤 Each bean takes the hot seat to defend their answer. Imposters: lie like your life depends on it.</div></li>
     <li><b class="n">6</b><div>🗳️ Vote for who you think got the different question. Imposters vote too.</div></li>
     <li><b class="n">7</b><div>💣 The reveal: vote count first, then the fuse lineup. Innocent beans fizzle out… imposters go BOOM.</div></li>
-    <li><b class="n">8</b><div>🎁 Win loot — small perks for future games. Legendary ones are super rare.</div></li>
+    <li><b class="n">8</b><div>⭐ Win rounds to fill your loot meter. 3 stars = a loot box with a perk you keep for future games. Legendary ones are super rare.</div></li>
+    <li><b class="n">🛋️</b><div><b>Same room mode:</b> answers aren’t shown on the site. After everyone locks in, the real question flashes up on your phone for a few seconds (imposters find out here), then it vanishes and your phone shows just your answer, huge. Turn your screen around and debate until the timer runs out.</div></li>
     <li><b class="n">9</b><div>📈 Every couple of rounds the level goes up: the two questions get closer and sneakier, timers get shorter, and twists appear.</div></li></ol>
     <div class="card small"><b>How many imposters?</b> 3–5 beans → 1 · 6–8 → 2 · 9–11 → 3 · 12+ → 4 (the host can change it).<br><br>
     <b>Scoring:</b> crew get +100 for each correct vote and +50 per imposter caught. Imposters get +50 for every bean they fool and +200 for escaping. Higher levels multiply points.</div>`);
@@ -1306,7 +1382,7 @@ function howSheet(){
 function ticker(){
   const now = hostNow();
   $$('[data-ends]').forEach(el => { const s = Math.max(0, Math.ceil((+el.dataset.ends - now) / 1000)); el.textContent = '⏱ ' + fmtTime(s); el.classList.toggle('hurry', s <= 10 && s > 0); });
-  if (V && V.r && ['answer', 'discuss', 'vote'].includes(V.phase) && V.r.ends) {
+  if (V && V.r && ['answer', 'peek', 'discuss', 'vote'].includes(V.phase) && V.r.ends) {
     const s = Math.ceil((V.r.ends - now) / 1000);
     if (s <= 5 && s > 0 && s !== UI.lastTick) { UI.lastTick = s; sfx('tick'); }
   }
