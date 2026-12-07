@@ -219,12 +219,17 @@ body.mature .qcard{background:linear-gradient(135deg,#ff2e6e,#ff9f1c)!important;
 .vby{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:15px}
 
 /* same-room mode */
-.showcard{color:#fff;border:4px solid var(--ink);border-radius:30px;box-shadow:0 8px 0 var(--shadow);padding:18px 14px 26px;text-align:center;margin:12px 0;min-height:56vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;animation:popIn .5s cubic-bezier(.2,1.6,.4,1)}
-body.mature .showcard{border-color:#000}
-.showcard .turn{font-family:'Lilita One';font-size:18px;background:#fff;color:#2b1d3a;border:3px solid var(--ink);border-radius:999px;padding:5px 16px;animation:wig 1.2s ease-in-out infinite}
-.showcard .bean{width:110px;height:134px}
-.showcard .giant{font-family:'Lilita One';line-height:1.02;word-break:break-word;max-width:100%;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)}
-.showcard .who{font-family:'Lilita One';font-size:22px;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill}
+/* while explaining, the phone shows ONLY the timer and your answer, full screen */
+body.showmode{overflow:hidden}
+body.showmode #top{display:none}
+.roomshow{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;padding:24px 16px calc(86px + env(safe-area-inset-bottom));color:#fff;text-align:center;animation:popIn .5s cubic-bezier(.2,1.6,.4,1)}
+.roomshow .timer{font-size:64px;margin:0;color:#fff;-webkit-text-stroke:3px #2b1d3a;paint-order:stroke fill;text-shadow:0 5px 0 #2b1d3a}
+.roomshow .timer.hurry{color:#ffd23f}
+.roomshow .giant{font-family:'Lilita One';line-height:1.02;word-break:break-word;max-width:100%;-webkit-text-stroke:3px #2b1d3a;paint-order:stroke fill;text-shadow:0 6px 0 #2b1d3a}
+.turns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.turns .chip{box-shadow:none}
+.turns .chip.done{opacity:.5}
+.turns .chip.now{background:var(--accent);color:#fff;border-color:var(--ink);transform:scale(1.08)}
 .seg{display:flex;gap:0;border:3px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--shadow);margin-top:6px}
 .seg button{flex:1;font-family:'Lilita One';font-size:18px;padding:11px 8px;border:none;background:var(--chip);color:var(--text);cursor:pointer}
 .seg button+button{border-left:3px solid var(--line)}

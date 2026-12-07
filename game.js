@@ -753,6 +753,7 @@ function logoHTML(){
   return `<span class="w w1">${wob('SUSPICIOUS')}</span><span class="w w2">${wob('BEANS')}</span>`;
 }
 function render(){
+  document.body.classList.toggle('showmode', !!(inRoom() && V && V.phase === 'discuss' && V.r && V.r.room && V.me && V.me.inR));
   if (!inRoom()) { if (lastKey !== 'home') renderHome(); renderTop(); renderDock(); return; }
   if (!V) { renderConnecting(); renderTop(); renderDock(); return; }
   if (V.mode === 'mature' && !H.S && !LS.get('adult', false)) { renderGate(); renderTop(); renderDock(); return; }
@@ -1032,7 +1033,7 @@ function drawPeek(){
       ${imp ? `<p>Your question was:</p><div class="qmini">${esc(me.myQ)}</div><p>The <b>REAL</b> question everyone else got:</p>` : '<p>The question was:</p>'}
       <div class="qmini hot" style="font-size:24px">${esc(r.q)}</div>
       <p>Your answer: <b class="accent" style="font-size:20px">${esc(me.ans)}</b></p>
-      <p class="small muted">${imp ? 'Memorise it — it disappears in a few seconds. Then defend your answer like it fits. 🧢' : (r.impN > 1 ? r.impN + ' imposters' : 'One imposter') + ' answered a different question. Spot the answer that doesn’t fit!'}</p>
+      <p class="small muted">${imp ? 'Memorise it — it disappears in a few seconds. Next, everyone takes a turn explaining why they put their answer, you too. Make yours sound like it fits. 🧢' : 'Next, everyone takes a turn explaining why they put their answer. ' + (r.impN > 1 ? r.impN + ' imposters' : 'One imposter') + ' answered a different question. Spot the answer that doesn’t fit!'}</p>
       <div class="timer" data-ends="${r.ends}"></div>
       <button class="btn mint big" id="seenBtn" style="margin-top:8px">✅ Got it — hide it</button></div>`;
   } else if (me.inR) {
@@ -1051,15 +1052,20 @@ function patchPeek(){
 /* same room: your phone shows only YOUR answer, huge, for turning around */
 function drawRoomDiscuss(){
   const r = V.r, me = V.me;
-  let h = `<div class="center"><div class="timer big" data-ends="${r.ends}"></div></div>`;
+  let h;
   if (me.inR) {
+    // nothing but the timer and your answer: turn the phone around and explain
     const p = P(ME.pid), txt = String(me.ans || ''), len = [...txt].length;
-    const fs = Math.round(Math.min(130, Math.max(34, Math.min(innerWidth, 760) * 1.7 / (len + 2))));
-    h += `<div class="showcard" style="background:${COLORS[validAv(p.av).c]}"><div class="turn">👉 Turn your screen around 👈</div>${beanSVG(p.av)}<div class="giant" style="font-size:${fs}px">${esc(txt)}</div><div class="who">— ${esc(p.name)}</div></div>`;
+    // fill the screen: fit by area (it wraps), but never let the longest word overflow
+    const longest = Math.max(1, ...txt.split(/\s+/).map(w => [...w].length));
+    const W = Math.min(innerWidth, 900) - 32, Hh = Math.max(240, innerHeight - 220);
+    const fs = Math.round(Math.max(34, Math.min(180, W / (0.62 * longest), Math.sqrt(0.45 * W * Hh / (0.58 * Math.max(1, len))))));
+    h = `<div class="roomshow" style="background:${COLORS[validAv(p.av).c]}"><div class="timer" data-ends="${r.ends}"></div><div class="giant" style="font-size:${fs}px">${esc(txt)}</div></div>`;
   } else {
-    h += `<div class="card center"><div class="big-emoji wiggle">🗣️</div><h2>Debate time!</h2><p class="muted">Everyone's showing their answer on their phone. Defend, accuse, repeat.</p></div>`;
+    h = `<div class="center"><div class="timer big" data-ends="${r.ends}"></div></div>
+      <div class="card center"><div class="big-emoji wiggle">🗣️</div><h2>Debate time!</h2><p class="muted">Everyone's showing their answer on their phone and taking a turn to explain why they put it. Then accuse away.</p></div>
+      <p class="center small muted">When the timer runs out, voting starts.</p>`;
   }
-  h += `<div class="card center" id="spot"></div><p class="center small muted">When the timer runs out, voting starts.</p>`;
   $('#app').innerHTML = h;
   UI.lastSpk = null;
 }
@@ -1069,12 +1075,16 @@ function patchDiscuss(){
   if (spk !== UI.lastSpk) { if (UI.lastSpk !== null) sfx('ding'); UI.lastSpk = spk; }
   let s;
   if (spk) {
-    const p = P(spk), next = r.order.slice(r.spk + 1).map(id => esc(P(id).name));
-    s = `<div class="lbl">🎤 In the hot seat</div><h2>${esc(p.name)}${spk === ME.pid ? ' (that’s YOU!)' : ''}, defend your answer!</h2><p class="small muted">Up next: ${next.join(' → ') || 'open floor'}</p>`;
-    if (spk === ME.pid) s += `<button class="btn mint" id="doneBtn">✅ I'm done talking</button>`;
-    else if (V.isHost) s += `<button class="btn sm white" id="doneBtn">⏭ Next speaker</button>`;
-  } else s = `<div class="lbl">🔥 Open floor</div><h2>Argue it out!</h2><p class="small muted">Point fingers. Ask questions. Trust no bean.</p>`;
-  $('#spot').innerHTML = s;
+    const p = P(spk), mine = spk === ME.pid;
+    const turns = r.order.map((id, i) => `<span class="chip ${i < r.spk ? 'done' : i === r.spk ? 'now' : ''}">${i < r.spk ? '✅' : i === r.spk ? '🎤' : '⏳'} ${esc(P(id).name)}${id === ME.pid ? ' (you)' : ''}</span>`).join('');
+    s = `<div class="lbl">🎤 Turn ${r.spk + 1} of ${r.order.length} · everyone explains their answer</div>
+      <h2>${mine ? 'YOUR TURN! Why did you put that?' : `${esc(p.name)}, why did you put that?`}</h2>
+      <p class="small muted">${mine ? 'Tell everyone why you picked your answer, then tap done.' : 'Everyone takes a turn, crew and imposters alike. Ask them questions!'}</p>
+      <div class="turns">${turns}</div>`;
+    if (mine) s += `<button class="btn mint" id="doneBtn" style="margin-top:12px">✅ I'm done explaining</button>`;
+    else if (V.isHost) s += `<button class="btn sm white" id="doneBtn" style="margin-top:12px">⏭ Next person</button>`;
+  } else s = `<div class="lbl">🔥 Open floor</div><h2>Everyone's explained. Now argue it out!</h2><p class="small muted">Point fingers. Ask questions. Trust no bean.</p>`;
+  if ($('#spot')) $('#spot').innerHTML = s;
   if ($('#doneBtn')) $('#doneBtn').onclick = () => { send({ t: 'done' }); sfx('click'); };
   const inR = V.players.filter(p => p.inR), rd = inR.filter(p => p.rdy).length;
   if ($('#readyCount')) $('#readyCount').textContent = `${rd}/${inR.length} ready to vote — when everyone’s ready, voting starts early`;
@@ -1087,10 +1097,10 @@ function roleModal(force){
   if (V.phase !== 'discuss' && !force) return;
   if (me.role === 'imp') modal(`<div class="lbl">🤫 private — don't show anyone</div><div class="big-emoji">😈</div><h2 style="color:#ff4b4b">YOU'RE THE IMPOSTER!</h2>
     <p>Your question was different:</p><div class="qmini">${esc(me.myQ)}</div><p>Everyone else got:</p><div class="qmini hot">${esc(r.q)}</div>
-    <p class="small muted">Now defend your answer like it fits the real question. Lie. Smile. Blame someone. 🧢</p><button class="btn pink full" data-close>😏 I got this</button>`);
+    <p class="small muted">Everyone explains why they put their answer, you too. Make yours sound like it fits the real question. Lie. Smile. Blame someone. 🧢</p><button class="btn pink full" data-close>😏 I got this</button>`);
   else modal(`<div class="lbl">🤫 private</div><div class="big-emoji">😇</div><h2 style="color:#2fbf7f">You're CREW</h2>
     <p>You got the real question. ${r.impN > 1 ? `${r.impN} imposters` : 'One imposter'} answered something else… and now they know the real question too.</p>
-    <p class="small muted">Find the answer that doesn’t fit!</p><button class="btn mint full" data-close>🕵️ Let's catch them</button>`);
+    <p class="small muted">Everyone takes a turn explaining why they put their answer. Find the one that doesn’t fit!</p><button class="btn mint full" data-close>🕵️ Let's catch them</button>`);
   if (!force) { sfx(me.role === 'imp' ? 'boing' : 'ding'); vib(me.role === 'imp' ? [60, 40, 60] : 40); }
 }
 
@@ -1271,7 +1281,7 @@ function renderDock(){
   if (!inRoom() || !V || (V.mode === 'mature' && !H.S && !LS.get('adult', false))) { d.innerHTML = ''; return; }
   const ph = V.phase; let h = '';
   if (V.isHost && ph !== 'lobby') h += `<button class="btn sm purple" id="dAdmin">👑</button>`;
-  if (!V.me.spec) h += `<button class="btn sm white" id="dBag">🎒 ${bag().length}</button>`;
+  if (!V.me.spec && !document.body.classList.contains('showmode')) h += `<button class="btn sm white" id="dBag">🎒 ${bag().length}</button>`;
   if ((ph === 'vote' || ph === 'reveal' || (ph === 'discuss' && !(V.r && V.r.room))) && !V.me.spec) h += REACTS[V.mode].map(e => `<button class="rx" data-e="${e}">${e}</button>`).join('');
   if (!h) { d.innerHTML = ''; return; }
   d.innerHTML = `<div class="in">${h}</div>`;
@@ -1368,7 +1378,7 @@ function howSheet(){
     <li><b class="n">2</b><div>📱 Everyone else opens this site on their own phone and types the room password. A laptop or TV can join as a big screen.</div></li>
     <li><b class="n">3</b><div>🤫 Everyone gets the same secret question… except the <b>imposter(s)</b>, who get a different one. Nobody knows who’s who — not even the imposter!</div></li>
     <li><b class="n">4</b><div>✍️ Type a short answer. When everyone’s in, the <b>real question</b> and <b>all answers</b> appear. Now the imposter knows they’re the imposter…</div></li>
-    <li><b class="n">5</b><div>🎤 Each bean takes the hot seat to defend their answer. Imposters: lie like your life depends on it.</div></li>
+    <li><b class="n">5</b><div>🎤 Everyone takes a turn explaining WHY they put their answer, crew and imposters alike. Imposters: make yours sound like it fits.</div></li>
     <li><b class="n">6</b><div>🗳️ Vote for who you think got the different question. Imposters vote too.</div></li>
     <li><b class="n">7</b><div>💣 The reveal: vote count first, then the fuse lineup. Innocent beans fizzle out… imposters go BOOM.</div></li>
     <li><b class="n">8</b><div>⭐ Win rounds to fill your loot meter. 3 stars = a loot box with a perk you keep for future games. Legendary ones are super rare.</div></li>

@@ -10,8 +10,9 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 - The host's device runs the game. Players connect to it directly over WebRTC with [PeerJS](https://peerjs.com), so there is no server or database.
 - There are two modes, picked by which admin password is used: **Family** and **After Dark (18+)**. Each has its own question bank in `questions.js`.
 - Everyone types their own answer; there are no multiple-choice options.
+- In the debate, every player takes a turn explaining why they put their answer, crew and imposters alike. In Online mode the screen shows the turn order, then the floor opens for arguing.
 - The host picks where you're playing:
-  - **Same room** (default): answers stay on each phone. After everyone locks in, each player privately sees the real question for a few seconds (the imposter sees both questions), then it hides. Everyone turns their phone around to show their answer in giant text, and the debate timer starts. When it runs out, voting starts.
+  - **Same room** (default): answers stay on each phone. After everyone locks in, each player privately sees the real question for a few seconds (the imposter sees both questions), then it hides. Then each phone shows nothing but the timer and that player's answer, full screen. Everyone turns their phone around and takes a turn explaining why they put their answer. When the timer runs out, voting starts.
   - **Online**: the question and everyone's answers show on every screen. This works best on a video call.
 - The difficulty goes up every couple of rounds. The two questions get closer together, timers get shorter, and twist rounds appear.
 - The host can kick players, skip phases, cancel a round, or end the lobby (which signs everyone out). If the host also plays, they see exactly what every other player sees.
