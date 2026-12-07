@@ -7,7 +7,8 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 ## How it works
 - The host taps **Host** and enters the admin password. The game makes a 5-letter room password and a QR code.
 - Everyone else opens the site on their own phone and types the room password. A laptop or TV can join as a watch-only big screen.
-- The host's device runs the game. Players connect to it directly over WebRTC with [PeerJS](https://peerjs.com), so there is no server or database.
+- The host's device runs the game. Players connect to it directly over WebRTC with [PeerJS](https://peerjs.com), so there is no game server or database.
+- If two phones can't connect directly (mobile data, different networks, strict Wi-Fi), the game switches to a backup route after about 7 seconds. It relays messages through public MQTT brokers (EMQX, HiveMQ and Mosquitto) over secure WebSockets. Relayed messages are encrypted with a key made from the room password.
 - There are two modes, picked by which admin password is used: **Family** and **After Dark (18+)**. Each has its own question bank in `questions.js`.
 - Everyone types their own answer; there are no multiple-choice options.
 - In the debate, every player takes a turn explaining why they put their answer, crew and imposters alike. In Online mode the screen shows the turn order, then the floor opens for arguing.

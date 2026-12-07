@@ -2,11 +2,16 @@
 /* =====================================================================
    SUSPICIOUS BEANS — an original party game.
    Multiplayer: the host's device runs the game; everyone else connects
-   to it peer-to-peer with PeerJS (WebRTC). No server, no accounts.
+   to it peer-to-peer with PeerJS (WebRTC). When phones can't reach each
+   other directly (mobile data, strict Wi-Fi), they fall back to an
+   encrypted relay through public MQTT brokers. No server, no accounts.
    ===================================================================== */
 
 const PREFIX = 'sbeans-gc-';
-const PEER_OPTS = { debug: 1 };
+// PeerJS's own TURN relays no longer resolve, so only list working STUN servers
+const PEER_OPTS = { debug: 1, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } };
+const MQTT_JS = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 // SHA-256 of the two admin passwords (the passwords themselves are not stored here)
 const HASHES = {
   'd4f293722c97f5b8fb692891e549b3e38c3feec39337ad0c0bd893c3a65d7ade': 'family',
@@ -196,6 +201,97 @@ function bag(){ const b = LS.get('bag', null); if (b === null) { const s = [pick
 bag();
 
 /* =====================================================================
+   RELAY — backup route when a direct WebRTC link can't be made.
+   Messages go through public MQTT brokers, AES-GCM encrypted with a key
+   made from the room password; the topic name is a hash, not the code.
+   A RelayConn looks like a PeerJS DataConnection (open/send/close/on).
+   ===================================================================== */
+let mqttLoad = null;
+function loadMqtt(){
+  if (window.mqtt) return Promise.resolve(window.mqtt);
+  return mqttLoad || (mqttLoad = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = MQTT_JS; s.async = true;
+    s.onload = () => window.mqtt ? res(window.mqtt) : (mqttLoad = null, rej(new Error('mqtt missing')));
+    s.onerror = () => { mqttLoad = null; s.remove(); rej(new Error('mqtt load failed')); };
+    document.head.appendChild(s);
+  }));
+}
+const roomTopic = async code => 'sbns1/' + (await sha256('sbeans-topic|' + code)).slice(0, 24);
+async function roomKey(code){
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sbeans-relay|' + code));
+  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+async function seal(key, obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out;
+}
+async function unseal(key, buf){
+  const u = new Uint8Array(buf);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+class RelayConn {
+  constructor(key, topic, tag, cl){ this.key = key; this.topic = topic; this.tag = tag; this.cl = cl || null; this.open = false; this.dead = false; this.metadata = {}; this.h = {}; this.q = Promise.resolve(); }
+  on(ev, fn){ (this.h[ev] || (this.h[ev] = [])).push(fn); return this; }
+  _emit(ev, a){ for (const fn of (this.h[ev] || []).slice()) { try { fn(a); } catch (e) { console.error(e); } } }
+  // every message is sealed in order, then published; tag carries the session id
+  _raw(env){
+    const cl = this.cl; if (!cl) return;
+    const msg = Object.assign({}, this.tag, env);
+    this.q = this.q.then(() => seal(this.key, msg)).then(b => { cl.publish(this.topic, b, { qos: 1 }); }).catch(() => {});
+  }
+  _open(){ if (this.dead || this.open) return; this.open = true; this._emit('open'); }
+  _gone(){ if (this.dead) return; this.dead = true; const was = this.open; this.open = false; if (was) this._emit('close'); }
+  send(d){ if (!this.open) throw new Error('relay closed'); this._raw({ k: 'd', d }); }
+  close(){ if (this.dead) return; this._raw({ k: 'bye' }); this._gone(); }
+}
+const rid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+/* host side: listen on every broker; each joining phone gets a RelayConn */
+const HR = { code: null, key: null, T: null, cls: [], rc: {} };
+function hostRelayStop(){
+  const cls = HR.cls; HR.cls = []; HR.rc = {}; HR.code = null;
+  setTimeout(() => cls.forEach(c => { try { c.end(true); } catch (e) {} }), 900); // let goodbyes flush
+}
+function hostRelayStart(){
+  const S = H.S; if (!S || HR.code === S.code) return;
+  hostRelayStop();
+  const code = HR.code = S.code;
+  Promise.all([loadMqtt(), roomKey(code), roomTopic(code)]).then(([M, key, T]) => {
+    if (!H.S || HR.code !== code) return;
+    HR.key = key; HR.T = T;
+    HR.cls = BROKERS.map(url => {
+      const cl = M.connect(url, { connectTimeout: 10000, reconnectPeriod: 3000, keepalive: 30, clean: true });
+      let rx = Promise.resolve();
+      cl.on('connect', () => cl.subscribe(T + '/h', { qos: 1 }));
+      cl.on('message', (t, buf) => { rx = rx.then(() => unseal(key, buf)).then(env => hostRelayMsg(cl, env)).catch(() => {}); });
+      cl.on('error', () => {});
+      return cl;
+    });
+  }).catch(() => { if (HR.code === code) HR.code = null; }); // try again on the next openHostPeer
+}
+function hostRelayMsg(cl, env){
+  if (!H.S || !env || typeof env.f !== 'string' || typeof env.s !== 'string' || env.f.length > 40) return;
+  const pid = env.f; let rc = HR.rc[pid];
+  if (env.k === 'hi') {
+    if (rc && rc.s === env.s) { if (rc.cl === cl && rc.open) { rc._raw({ k: 'ok' }); H.seen[pid] = Date.now(); queueBroadcast(); } return; } // re-hello after a blip = resync
+    if (rc) rc._gone();
+    rc = HR.rc[pid] = new RelayConn(HR.key, HR.T + '/c/' + pid, { s: env.s }, cl);
+    rc.s = env.s;
+    rc.metadata = Object.assign({}, env.m && typeof env.m === 'object' ? env.m : {}, { pid });
+    rc.on('close', () => { if (HR.rc[pid] === rc) delete HR.rc[pid]; });
+    hostConn(rc);
+    rc._raw({ k: 'ok' });
+    rc._open();
+    return;
+  }
+  if (!rc || rc.s !== env.s || rc.cl !== cl) return;
+  if (env.k === 'd') rc._emit('data', env.d);
+  else if (env.k === 'bye') rc._gone();
+}
+
+/* =====================================================================
    HOST — the admin's device is the game server
    ===================================================================== */
 const H = { S: null, peer: null, conns: {}, seen: {}, tick: null, lastReact: {}, bq: false, lastPing: 0, tries: 0 };
@@ -223,6 +319,7 @@ function hostStart(mode, saved){
 function openHostPeer(){
   if (!H.S) return;
   setNet('connecting');
+  hostRelayStart(); // no-op if already listening for this code
   const p = new Peer(PREFIX + H.S.code, Object.assign({}, PEER_OPTS)); H.peer = p;
   p.on('open', () => { if (H.peer === p) { H.tries = 0; setNet('ok'); } });
   p.on('connection', c => hostConn(c));
@@ -539,7 +636,7 @@ function endLobby(){
   const p = H.peer, conns = Object.values(H.conns);
   H.S = null; H.conns = {}; H.peer = null; clearInterval(H.tick);
   SS.del('host');
-  setTimeout(() => { conns.forEach(c => { try { c.close(); } catch (e) {} }); try { p && p.destroy(); } catch (e) {} }, 800);
+  setTimeout(() => { conns.forEach(c => { try { c.close(); } catch (e) {} }); try { p && p.destroy(); } catch (e) {} hostRelayStop(); }, 800);
   V = null; lastKey = ''; setNet('idle');
   render();
   toast('🛑 Lobby ended — everyone was signed out.');
@@ -619,7 +716,7 @@ function viewFor(pid){
 /* =====================================================================
    CLIENT — every player's device (including the host's own screen)
    ===================================================================== */
-const C = { peer: null, conn: null, code: null, spec: false, closed: true, tries: 0, alive: 0, everOpen: false, timer: null, wd: null, retrying: false };
+const C = { peer: null, conn: null, code: null, spec: false, closed: true, tries: 0, alive: 0, everOpen: false, timer: null, wd: null, retrying: false, gen: 0, useRelay: false, unavail: 0, cls: [], stage: '' };
 let V = null, OFF = 0, NET = 'idle', lastKey = '';
 const UI = { draft: '', voteSel: [], roleShown: {}, claimed: LS.get('claimed', []), anim: null, lastLevel: null, seenPl: new Set(), lastSpk: null, lastTick: null, pendingPerk: null };
 const hostNow = () => Date.now() + OFF;
@@ -633,7 +730,7 @@ function send(msg){
 }
 function joinRoom(code, spec){
   closeNet();
-  C.code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); C.spec = !!spec; C.closed = false; C.tries = 0; C.everOpen = false; C.retrying = false;
+  C.code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); C.spec = !!spec; C.closed = false; C.tries = 0; C.everOpen = false; C.retrying = false; C.useRelay = false; C.unavail = 0; C.stage = '';
   SS.set('room', { code: C.code, spec: C.spec });
   document.body.classList.toggle('tv', C.spec);
   setNet('connecting'); V = null; lastKey = ''; render();
@@ -641,15 +738,32 @@ function joinRoom(code, spec){
   C.wd = setInterval(() => { if (!C.closed && C.conn && C.conn.open && Date.now() - C.alive > 15000) { try { C.conn.close(); } catch (e) {} cRetry(); } }, 3000);
   wake();
 }
+function setStage(t){ C.stage = t; const el = $('#connStage'); if (el) el.textContent = t; }
+function noLobby(){
+  const code = C.code; leaveRoom(); render();
+  modalMsg('🤔 No lobby found', `Nobody is hosting <b>${esc(code)}</b> right now. Check the room password, and make sure the host's phone is awake with the game open.`); sfx('buzz');
+}
+function connOpened(){ clearTimeout(C.timer); C.tries = 0; C.everOpen = true; C.alive = Date.now(); setStage(''); setNet('ok'); }
+function dropRelay(){ const cls = C.cls; C.cls = []; setTimeout(() => cls.forEach(c => { try { c.end(true); } catch (e) {} }), 500); }
+// direct link first; if it doesn't open in a few seconds, use the relay (and alternate on later retries)
 function cConnect(){
   if (C.closed) return;
   clearTimeout(C.timer);
+  const prev = C.conn; C.conn = null; if (prev) { try { prev.close(); } catch (e) {} }
+  dropRelay();
+  const gen = ++C.gen;
+  if (C.useRelay) return cRelayConnect(gen);
+  setStage(C.everOpen ? 'Reconnecting…' : 'Connecting directly…');
+  C.timer = setTimeout(() => {
+    if (C.gen !== gen || C.closed || (C.conn && C.conn.open)) return;
+    try { C.conn && C.conn.close(); } catch (e) {}
+    C.useRelay = true; cRetry(true);
+  }, 7000);
   const go = () => {
-    if (C.closed) return;
+    if (C.closed || C.gen !== gen) return;
     const c = C.peer.connect(PREFIX + C.code, { reliable: true, serialization: 'json', metadata: { pid: ME.pid, name: ME.name, av: ME.av, spec: C.spec } });
     C.conn = c;
-    C.timer = setTimeout(() => { if (C.conn === c && !c.open) { try { c.close(); } catch (e) {} cRetry(); } }, 9000);
-    c.on('open', () => { if (C.conn !== c) return; clearTimeout(C.timer); C.tries = 0; C.everOpen = true; C.alive = Date.now(); setNet('ok'); });
+    c.on('open', () => { if (C.conn !== c) return; connOpened(); });
     c.on('data', d => { if (C.conn !== c) return; C.alive = Date.now(); clientRecv(d); });
     c.on('close', () => { if (C.conn === c && !C.closed) cRetry(); });
     c.on('error', () => {});
@@ -660,25 +774,71 @@ function cConnect(){
   p.on('open', () => { if (C.peer === p) go(); });
   p.on('error', e => {
     if (C.peer !== p || C.closed) return;
-    if (e.type === 'peer-unavailable' && !C.everOpen && C.tries >= 2) {
-      const code = C.code; leaveRoom(); render();
-      modalMsg('🤔 No lobby found', `Nobody is hosting <b>${esc(code)}</b> right now. Check the room password with your host.`); sfx('buzz');
-      return;
+    // only react while a direct attempt is in progress (not while the relay is working)
+    const trying = !(C.conn instanceof RelayConn) && !(C.conn && C.conn.open) && !C.useRelay;
+    if (e.type === 'peer-unavailable') {
+      // the host isn't registered for direct links right now; the relay may still reach it
+      C.unavail++; if (trying) { C.useRelay = true; cRetry(true); } return;
     }
     try { p.destroy(); } catch (_) {}
-    cRetry();
+    if (trying) { C.useRelay = true; cRetry(true); }
   });
   p.on('disconnected', () => { if (C.peer === p && !C.closed && !p.destroyed) { try { p.reconnect(); } catch (e) {} } });
 }
-function cRetry(){
+function cRelayConnect(gen){
+  setStage(C.everOpen ? 'Reconnecting (backup route)…' : 'Trying the backup route…');
+  const code = C.code, s = rid();
+  const fail = () => {
+    if (C.gen !== gen || C.closed || (C.conn && C.conn.open)) return;
+    try { C.conn && C.conn.close(); } catch (e) {}
+    dropRelay();
+    // the direct route said "no such host" and the relay got no answer either
+    if (!C.everOpen && C.unavail >= 1) return noLobby();
+    C.useRelay = false; cRetry();
+  };
+  C.timer = setTimeout(fail, 11000);
+  Promise.all([loadMqtt(), roomKey(code), roomTopic(code)]).then(([M, key, T]) => {
+    if (C.closed || C.gen !== gen) return;
+    const meta = { pid: ME.pid, name: ME.name, av: ME.av, spec: C.spec };
+    const conn = new RelayConn(key, T + '/h', { f: ME.pid, s });
+    C.conn = conn;
+    conn.on('open', () => { if (C.conn === conn) connOpened(); });
+    conn.on('data', d => { if (C.conn !== conn) return; C.alive = Date.now(); clientRecv(d); });
+    conn.on('close', () => { if (C.conn === conn && !C.closed) cRetry(); });
+    let chosen = null;
+    const hello = cl => { const h = new RelayConn(key, T + '/h', { f: ME.pid, s }, cl); h._raw({ k: 'hi', m: meta }); };
+    C.cls = BROKERS.map(url => {
+      const cl = M.connect(url, { connectTimeout: 9000, reconnectPeriod: 2000, keepalive: 20, clean: true });
+      let rx = Promise.resolve();
+      // (re)subscribe, then say hi; after a broker blip this re-syncs the game view
+      cl.on('connect', () => cl.subscribe(T + '/c/' + ME.pid, { qos: 1 }, err => { if (!err && (!chosen || chosen === cl)) hello(cl); }));
+      cl.on('message', (t, buf) => {
+        rx = rx.then(() => unseal(key, buf)).then(env => {
+          if (C.conn !== conn || !env || env.s !== s) return;
+          if (env.k === 'ok') {
+            if (!chosen) { chosen = cl; conn.cl = cl; C.cls.forEach(o => { if (o !== cl) { try { o.end(true); } catch (e) {} } }); C.cls = [cl]; conn._open(); }
+            return;
+          }
+          if (cl !== chosen) return;
+          if (env.k === 'd') conn._emit('data', env.d);
+          else if (env.k === 'bye') conn._gone();
+        }).catch(() => {});
+      });
+      cl.on('error', () => {});
+      return cl;
+    });
+  }).catch(fail);
+}
+function cRetry(fast){
   if (C.closed || C.retrying) return;
   C.retrying = true; setNet('reconnecting'); C.tries++;
   if (C.tries > 45) { C.retrying = false; leaveRoom(); render(); modalMsg('😢 Lost the host', 'Could not reach the host for a while. Ask them for the room password and join again.'); return; }
-  setTimeout(() => { C.retrying = false; cConnect(); }, Math.min(800 + C.tries * 500, 4000));
+  setTimeout(() => { C.retrying = false; cConnect(); }, fast ? 150 : Math.min(800 + C.tries * 500, 4000));
 }
 function closeNet(){
-  C.closed = true; clearInterval(C.wd); clearTimeout(C.timer);
+  C.closed = true; C.gen++; clearInterval(C.wd); clearTimeout(C.timer);
   try { C.conn && C.conn.close(); } catch (e) {} try { C.peer && C.peer.destroy(); } catch (e) {}
+  dropRelay();
   C.conn = null; C.peer = null;
 }
 function leaveRoom(){
@@ -852,7 +1012,7 @@ function hostLogin(){
 }
 function renderConnecting(){
   if (lastKey === 'connecting') return; lastKey = 'connecting';
-  $('#app').innerHTML = `<div class="card center" style="margin-top:40px"><div class="big-emoji wiggle">📡</div><h2>Finding lobby ${esc(C.code || '')}…</h2><p class="muted">Beaming your bean through the internet tubes</p><button class="btn white" id="cancelJoin" style="margin-top:10px">Cancel</button></div>`;
+  $('#app').innerHTML = `<div class="card center" style="margin-top:40px"><div class="big-emoji wiggle">📡</div><h2>Finding lobby ${esc(C.code || '')}…</h2><p class="muted">Beaming your bean through the internet tubes</p><p class="small muted" id="connStage">${esc(C.stage || '')}</p><button class="btn white" id="cancelJoin" style="margin-top:10px">Cancel</button></div>`;
   $('#cancelJoin').onclick = () => { leaveRoom(); render(); };
 }
 function renderGate(){
