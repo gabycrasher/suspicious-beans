@@ -923,7 +923,7 @@ function onView(v, now){
 function setMode(m){
   if (document.body.dataset.mode === m) return;
   document.body.dataset.mode = m;
-  document.body.classList.toggle('mature', m === 'mature'); document.body.classList.toggle('family', m !== 'mature'); document.body.classList.toggle('heads', m === 'heads');
+  document.body.classList.toggle('mature', m === 'mature'); document.body.classList.toggle('family', m === 'family'); document.body.classList.toggle('heads', m === 'heads');
   document.title = m === 'mature' ? 'Suspicious Beans: After Dark 🌶️' : m === 'heads' ? 'Bean Heads 🧠' : 'Suspicious Beans 🫘';
   if (m === 'heads' && typeof hdEnter === 'function') hdEnter();
   const tc = $('meta[name=theme-color]'); if (tc) tc.content = THEME_COL[m] || THEME_COL.family;
@@ -1122,11 +1122,12 @@ function patchLobby(){
     $('#rules').innerHTML = `${V.set.room ? '🛋️ <b>Same room</b>' : '🌍 <b>Online</b>'} · ⚙️ <b>${V.set.disc} min</b> discussion · imposters: <b>${V.set.imps === 'auto' ? 'auto' : V.set.imps}</b> · dares <b>${V.set.dares ? 'on' : 'off'}</b> · level up every <b>${V.set.every}</b> round${V.set.every > 1 ? 's' : ''}`;
   }
 }
+const pcol = av => `--pc:${COLORS[validAv(av).c]}`;
 function plHTML(p, o = {}){
   const me = p.pid === ME.pid, isNew = !UI.seenPl.has(p.pid); UI.seenPl.add(p.pid);
   const badge = p.host ? '👑' : p.spec ? '📺' : p.wait ? '⏳' : '';
   const dl = (p.pid.charCodeAt(p.pid.length - 1) % 10) / 10;
-  return `<div class="pl${p.on ? '' : ' off'}${me ? ' me' : ''}${isNew ? ' new' : ''}${o.dim ? ' dim' : ''}">${badge ? `<span class="badge">${badge}</span>` : ''}${o.kick ? `<button class="kick" data-pid="${esc(p.pid)}" data-name="${esc(p.name)}" title="Kick ${esc(p.name)}">✕</button>` : ''}<div style="animation-delay:-${dl}s" class="bob">${beanSVG(p.av)}</div><div class="nm">${esc(p.name)}${me ? ' (you)' : ''}</div><div class="sc">${p.on ? '' : '📴 offline · '}${p.score} pts</div>${o.tick ? '<span class="tick">✅</span>' : ''}</div>`;
+  return `<div class="pl${p.on ? '' : ' off'}${me ? ' me' : ''}${isNew ? ' new' : ''}${o.dim ? ' dim' : ''}" style="${pcol(p.av)}">${badge ? `<span class="badge">${badge}</span>` : ''}${o.kick ? `<button class="kick" data-pid="${esc(p.pid)}" data-name="${esc(p.name)}" title="Kick ${esc(p.name)}">✕</button>` : ''}<div style="animation-delay:-${dl}s" class="bob">${beanSVG(p.av)}</div><div class="nm">${esc(p.name)}${me ? ' (you)' : ''}</div><div class="sc">${p.on ? '' : '📴 offline · '}${p.score} pts</div>${o.tick ? '<span class="tick">✅</span>' : ''}</div>`;
 }
 function bindKicks(sel){
   $$(sel + ' [data-pid].kick, ' + sel + ' [data-kick]').forEach(b => b.onclick = async e => {
@@ -1202,7 +1203,7 @@ function drawDiscuss(){
   if (r.room) return drawRoomDiscuss();
   let h = `<div class="card qcard"><div class="lbl">The real question was</div><h2>${esc(r.q)}</h2></div>
   <div class="row" style="justify-content:center;gap:14px"><div class="timer big" data-ends="${r.ends}"></div>${V.me.inR ? `<button class="chip rolechip" id="roleChip">🫣 My role</button>` : ''}</div>
-  <div class="answers" id="answers">${r.order.map((pid, i) => { const p = P(pid), a = r.answers.find(x => x.pid === pid); return `<div class="ans" data-pid="${esc(pid)}" style="animation-delay:${(i * .35).toFixed(2)}s">${beanSVG(p.av)}<div class="a">${esc(a ? a.a : '')}</div><div class="nm">${esc(p.name)}${pid === ME.pid ? ' (you)' : ''}</div></div>`; }).join('')}</div>
+  <div class="answers" id="answers">${r.order.map((pid, i) => { const p = P(pid), a = r.answers.find(x => x.pid === pid); return `<div class="ans" data-pid="${esc(pid)}" style="${pcol(p.av)};animation-delay:${(i * .35).toFixed(2)}s">${beanSVG(p.av)}<div class="a">${esc(a ? a.a : '')}</div><div class="nm">${esc(p.name)}${pid === ME.pid ? ' (you)' : ''}</div></div>`; }).join('')}</div>
   <div class="card center" id="spot"></div>
   ${V.me.inR ? `<div class="center"><button class="btn big mint" id="readyBtn">🗳️ I'm ready to vote</button></div>` : ''}
   <p class="center small muted" id="readyCount"></p>`;
@@ -1302,7 +1303,7 @@ function drawVote(){
   const need = Math.min(r.impN, Math.max(1, r.order.length - 1));
   let h = `<div class="card center"><h2>🔪 Who's the imposter?</h2><p class="muted">${need > 1 ? `Pick ${need} suspects.` : 'Pick one suspect.'} You can’t vote for yourself. Imposters vote too 😈</p><div class="timer big" data-ends="${r.ends}"></div><p class="small muted">The real question: ${esc(r.q)}</p></div>`;
   if (me.inR && !me.vote) {
-    h += `<div class="vgrid">${r.order.filter(id => id !== ME.pid).map(pid => { const p = P(pid), a = r.answers.find(x => x.pid === pid); return `<button class="vopt" data-pid="${esc(pid)}">${beanSVG(p.av)}<div class="nm">${esc(p.name)}</div><div class="a">“${esc(a ? a.a : '')}”</div></button>`; }).join('')}</div>
+    h += `<div class="vgrid">${r.order.filter(id => id !== ME.pid).map(pid => { const p = P(pid), a = r.answers.find(x => x.pid === pid); return `<button class="vopt" data-pid="${esc(pid)}" style="${pcol(p.av)}">${beanSVG(p.av)}<div class="nm">${esc(p.name)}</div><div class="a">“${esc(a ? a.a : '')}”</div></button>`; }).join('')}</div>
     <button class="btn big pink" id="lockVote" disabled>🔒 Lock in vote</button>`;
   } else if (me.inR) {
     h += `<div class="card center"><div class="big-emoji">🗳️</div><h2>Vote locked!</h2><p>You voted for <b>${me.vote.map(id => esc(P(id).name)).join(' & ')}</b>. No take-backs.</p></div>`;
@@ -1346,7 +1347,7 @@ function afterHTML(){
   if (myD != null) h += `<div class="card center"><div class="lbl">Your round</div><div class="pts">+${myD}</div>${rv.lucky.includes(ME.pid) ? '<div class="small">🍀 Lucky Coin ×1.5</div>' : ''}${r.twist === 'double' ? '<div class="small">💰 Double points round</div>' : ''}${starHTML(true)}</div>`;
   if (me.drop) h += `<div class="card center" id="lootCard"><div class="loot"><button class="lootbox" id="lootBtn">🎁</button><b>You found loot! Tap to open</b></div></div>`;
   if (rv.dare) h += `<div class="card dare center"><div class="lbl">🎲 Dare time for</div><h2>${esc(P(rv.dare.pid).name)}${rv.dare.pid === ME.pid ? ' (YOU 😬)' : ''}</h2><p class="dtext">${esc(rv.dare.text)}</p></div>`;
-  if (rv.awards.length) h += `<div class="card"><h3>🏅 Awards</h3><div class="awards">${rv.awards.map(a => `<div class="aw">${beanSVG(P(a.pid).av)}<div><b>${a.e} ${a.t}</b><div class="small muted">${esc(P(a.pid).name)}</div></div></div>`).join('')}</div></div>`;
+  if (rv.awards.length) h += `<div class="card"><h3>🏅 Awards</h3><div class="awards">${rv.awards.map(a => `<div class="aw" style="${pcol(P(a.pid).av)}">${beanSVG(P(a.pid).av)}<div><b>${a.e} ${a.t}</b><div class="small muted">${esc(P(a.pid).name)}</div></div></div>`).join('')}</div></div>`;
   h += `<div class="card"><h3>🏆 Scores</h3>${scoreHTML(rv.deltas)}</div>`;
   const vb = Object.entries(rv.votesBy);
   h += `<details class="card"><summary>🕵️ Who voted for who</summary><div class="vby">${vb.length ? vb.map(([v, ts]) => `<div>${esc(P(v).name)} ${rv.dbl.includes(v) ? '🎯×2' : ''} ➜ ${ts.map(t => `<b>${esc(P(t).name)}</b>${rv.imps.includes(t) ? ' 😈' : ''}`).join(' & ')}</div>`).join('') : '<div class="muted">Nobody voted 🙄</div>'}</div></details>`;

@@ -303,6 +303,98 @@ body.tv .ans .a{font-size:36px}
 body.tv .qcard h2{font-size:42px}
 body.tv .sus{width:150px}body.tv .sus .bean{width:100px;height:122px}
 
+/* ---------- Suspicious Beans (family): candy sticker look: soft depth, tinted cards, glossy buttons ---------- */
+body.family{--muted:#77658c;background:radial-gradient(rgba(43,29,58,.075) 1.4px,transparent 2px) 0 0/22px 22px,radial-gradient(ellipse 60% 42% at 6% -4%,#fff1b8,transparent 70%),radial-gradient(ellipse 55% 45% at 104% 26%,#ffcfe4,transparent 70%),radial-gradient(ellipse 65% 50% at -6% 100%,#c6ecff,transparent 70%),radial-gradient(ellipse 50% 40% at 100% 100%,#e3d6ff,transparent 70%),linear-gradient(165deg,#ffe6f1,#fbefff 48%,#e2f2ff);background-attachment:fixed}
+body.family #bg span{opacity:.28}
+
+/* top bar: a frosted pill, so the page doesn't smear behind it */
+body.family #top{top:8px;width:calc(100% - 20px);max-width:756px;margin:8px auto 0;padding:6px 7px 6px 16px;background:rgba(255,255,255,.8);border:3px solid var(--ink);border-radius:999px;box-shadow:0 4px 0 var(--ink),0 12px 26px -8px rgba(43,29,58,.3);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4)}
+body.family #top .brand{font-size:20px;color:#ff4f97;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--ink)}
+body.family .chip{background:linear-gradient(180deg,#fff,#fff1f8);box-shadow:0 3px 0 var(--ink)}
+body.family #top .chip{box-shadow:0 2px 0 var(--ink)}
+@media (max-width:440px){body.family #top{width:calc(100% - 12px);padding:5px 5px 5px 11px;gap:4px}body.family #top .brand{font-size:16.5px;-webkit-text-stroke-width:1.2px}body.family #top .chip{padding:3px 7px;font-size:12px;gap:3px}}
+
+/* cards: soft drop shadow + a pastel wash at the top, colour changes card to card */
+body.family .card{--tint:#ffeef6;border-radius:26px;background:linear-gradient(180deg,var(--tint) 0,#fff 130px);box-shadow:0 6px 0 var(--ink),0 18px 32px -12px rgba(43,29,58,.28)}
+body.family .card:nth-of-type(4n+2){--tint:#e6f5ff}
+body.family .card:nth-of-type(4n+3){--tint:#fff6d6}
+body.family .card:nth-of-type(4n+4){--tint:#e6fbf1}
+body.family .card>h3:first-child{padding-bottom:9px;margin-bottom:12px;border-bottom:3px dashed rgba(43,29,58,.12)}
+body.family .lbl{color:#9a6f9e}
+body.family .dare .lbl{color:#fff}body.family .qcard .lbl{color:inherit}
+
+/* buttons: glossy candy, lift on hover */
+body.family .btn{background-image:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 52%);box-shadow:0 5px 0 var(--ink),inset 0 -4px 0 rgba(43,29,58,.14)}
+body.family .btn.sm{box-shadow:0 3px 0 var(--ink),inset 0 -3px 0 rgba(43,29,58,.1)}
+body.family .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink),inset 0 -2px 0 rgba(43,29,58,.14)}
+body.family .btn.pink{background-color:#ff5c9f;text-shadow:0 2px 0 rgba(43,29,58,.35)}
+body.family .btn.purple{background-color:#8f62ff;text-shadow:0 2px 0 rgba(43,29,58,.35)}
+body.family .btn.blue{background-color:#4ba3f0;text-shadow:0 2px 0 rgba(43,29,58,.3)}
+body.family .btn.red{background-color:#ff5257;text-shadow:0 2px 0 rgba(43,29,58,.3)}
+body.family .btn.white{background-color:#fff}
+body.family .btn.big.pink:not(:disabled){background-image:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 52%),repeating-linear-gradient(-45deg,rgba(255,255,255,.1) 0 14px,transparent 14px 28px)}
+@media (hover:hover){body.family .btn:not(:disabled):hover{filter:brightness(1.06) saturate(1.1);transform:translateY(-2px)}body.family .btn:not(:disabled):active{transform:translateY(4px)}}
+
+/* inputs & dropdowns */
+body.family input:not([type=checkbox]),body.family select{border-radius:16px;box-shadow:inset 0 3px 0 rgba(43,29,58,.06)}
+body.family input:not([type=checkbox]):focus,body.family select:focus{box-shadow:0 0 0 4px rgba(255,95,162,.28)}
+body.family select{-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:34px!important;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' fill='none' stroke='%232b1d3a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center/14px}
+body.family select:hover{background-color:#fff6fb}
+body.family .sgrid{gap:12px 14px}
+body.family .sgrid label{color:#6d5a82;font-size:13.5px}
+
+/* on/off switches instead of plain checkboxes */
+body.family label.tog{padding:8px 12px;border-radius:16px;background:rgba(43,29,58,.04);margin-top:8px}
+body.family label.tog input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;width:48px;height:28px;margin:0;padding:0;border:3px solid var(--ink);border-radius:999px;background:#e7def0;cursor:pointer;transition:background .2s;box-shadow:inset 0 2px 0 rgba(43,29,58,.12)}
+body.family label.tog input[type=checkbox]::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+body.family label.tog input[type=checkbox]:checked{background:#3ddc97}
+body.family label.tog input[type=checkbox]:checked::after{transform:translateX(20px)}
+body.family label.tog input[type=checkbox]:focus-visible{box-shadow:0 0 0 4px rgba(255,95,162,.35)}
+
+/* Same room / Online switch: a sliding pill */
+body.family .seg{gap:5px;padding:5px;background:#f3eaf8;border-radius:20px;box-shadow:inset 0 3px 0 rgba(43,29,58,.08),0 4px 0 var(--ink)}
+body.family .seg button{border:2.5px solid transparent;border-radius:14px;background:transparent;transition:background .2s,color .2s}
+body.family .seg button+button{border-left:2.5px solid transparent}
+body.family .seg button:not(.on):hover{background:rgba(255,255,255,.7)}
+body.family .seg button.on{border-color:var(--ink);background:#ff5c9f linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 55%);color:#fff;text-shadow:0 2px 0 rgba(43,29,58,.35);box-shadow:0 3px 0 var(--ink)}
+
+/* players: each tile takes its bean's colour */
+body.family .plist{gap:14px}
+body.family .pl{border-width:3px;border-radius:20px;background:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--pc,#fff) 30%,#fff) 0,#fff 78%);box-shadow:0 4px 0 var(--ink),0 10px 18px -10px rgba(43,29,58,.35)}
+body.family .pl .nm{font-weight:900}
+body.family .pl.me{outline:none;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--accent),0 4px 0 7px var(--ink)}
+
+/* lobby */
+body.family .roomcode{display:table;margin:6px auto 4px;padding:2px 12px 6px 22px;background:#fffbe6;border:3px dashed rgba(43,29,58,.28);border-radius:20px}
+body.family #qr{box-shadow:0 4px 0 var(--ink),0 10px 20px -8px rgba(43,29,58,.3)}
+body.family .lvlbadge{background-image:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%)}
+
+/* home */
+body.family .mascots{position:relative;isolation:isolate}
+body.family .mascots::before{content:'';position:absolute;left:50%;top:56%;width:360px;height:360px;margin:-180px 0 0 -180px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(rgba(255,210,63,.42) 0 9deg,transparent 9deg 18deg);-webkit-mask:radial-gradient(circle,#000 22%,transparent 66%);mask:radial-gradient(circle,#000 22%,transparent 66%);animation:famSun 50s linear infinite}
+@keyframes famSun{to{transform:rotate(1turn)}}
+body.family .tagline{background:#fff;box-shadow:0 4px 0 var(--ink),0 10px 20px -8px rgba(43,29,58,.3)}
+body.family .avbtn{background:linear-gradient(180deg,#e9f6ff,#fff)}
+
+/* round screens */
+body.family .qcard{background:#ffd23f radial-gradient(rgba(255,255,255,.5) 1.6px,transparent 2.2px) 0 0/18px 18px!important}
+body.family .qbox{border-color:rgba(43,29,58,.4);background:repeating-linear-gradient(45deg,rgba(255,255,255,.9) 0 12px,rgba(255,226,240,.9) 12px 24px)}
+body.family .qmini{background:#fff8fc;box-shadow:inset 0 3px 0 rgba(43,29,58,.06)}
+body.family .ans,body.family .vopt{background:linear-gradient(180deg,color-mix(in srgb,var(--pc,#fff) 26%,#fff) 0,#fff 70%);box-shadow:0 5px 0 var(--ink),0 12px 22px -10px rgba(43,29,58,.35)}
+body.family .vopt.sel{background:#ff4b4b}
+body.family .aw{background:linear-gradient(90deg,color-mix(in srgb,var(--pc,#fff) 24%,#fff),#fff 70%)}
+body.family .bar .track{background:#f3eaf8;box-shadow:inset 0 2px 0 rgba(43,29,58,.1)}
+body.family .srow{border:2px solid transparent}
+body.family .srow:nth-child(1){background:linear-gradient(90deg,rgba(255,210,63,.55),rgba(255,210,63,.12));border-color:rgba(43,29,58,.12)}
+body.family .perkcard{background:linear-gradient(180deg,#fff7fb,#fff)}
+
+/* dock, sheets, popups, toasts */
+body.family #dock .in{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 5px 0 var(--ink),0 14px 28px -10px rgba(43,29,58,.4)}
+body.family .ov{background:rgba(43,20,60,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+body.family .sheet{background:linear-gradient(180deg,#ffeef6,#fff 160px)}
+body.family .modal{background:linear-gradient(180deg,#fff6d6,#fff 140px);box-shadow:0 8px 0 var(--ink),0 24px 40px -12px rgba(43,29,58,.45)}
+body.family .toast{box-shadow:0 4px 0 var(--ink),0 12px 24px -10px rgba(43,29,58,.4)}
+
 /* ---------- Bean Heads: its own look, a TV game show (dark stage, spotlights, marquee lights, neon) ---------- */
 body.heads{background:radial-gradient(ellipse 65% 45% at 12% -8%,rgba(47,224,255,.32),transparent 70%),radial-gradient(ellipse 65% 45% at 88% -8%,rgba(255,201,60,.28),transparent 70%),radial-gradient(circle at 50% 125%,#3a1f8f,transparent 62%),linear-gradient(180deg,#070b2e,#12124c);background-attachment:fixed}
 body.heads::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(#fff 1px,transparent 1.6px);background-size:44px 44px;opacity:.08}
@@ -401,9 +493,9 @@ span.ab{cursor:default}
 <canvas id="fx"></canvas>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="questions.js?v=9"></script>
-<script src="characters.js?v=9"></script>
-<script src="game.js?v=9"></script>
-<script src="heads.js?v=9"></script>
+<script src="questions.js?v=10"></script>
+<script src="characters.js?v=10"></script>
+<script src="game.js?v=10"></script>
+<script src="heads.js?v=10"></script>
 </body>
 </html>
