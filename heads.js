@@ -1,8 +1,8 @@
 'use strict';
 /* =====================================================================
    BEAN HEADS — the "who am I?" game (unlocked by its own admin password).
-   Everyone gets a secret character. Characters come in pairs (or one trio)
-   that share a true fact, which is the clue: "Both your characters have fur".
+   Everyone gets a secret character. All the characters in a round share one
+   true fact, which is the clue: "All 4 of your characters have fur".
    Players take turns; your stopwatch only runs on your turn. Fastest wins.
    Same room: your phone sits on your forehead showing YOUR character; tap "I got it" when you know.
    Online: you see everyone's character except your own, ask on the call and type who you are.
@@ -70,7 +70,7 @@ const hdClean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim
 const fmtMs = ms => fmtTime(Math.max(0, Math.round((ms || 0) / 1000)));
 const hdTrait = t => (window.TRAITS && window.TRAITS[t]) || t;
 
-/* pairs (plus one trio if the count is odd) that share a true trait, from different franchises */
+/* k characters from different franchises that share a true trait (fresh traits preferred) */
 function hdPickGroup(pool, k, usedT){
   const by = {};
   pool.forEach(c => c.traits.forEach(t => (by[t] || (by[t] = [])).push(c)));
@@ -82,28 +82,34 @@ function hdPickGroup(pool, k, usedT){
   for (const c of shuffle(by[t])) { if (fr.has(c.f)) continue; chars.push(c); fr.add(c.f); if (chars.length === k) break; }
   return { t, chars };
 }
-function hdBuildCast(pids, level, recent, pics){
+/* Everyone's character shares ONE true fact, which is the round's clue ("All 4 of your characters have a tail"),
+   so every character you see in the round fits your clue. Only if no fact fits everyone (very big groups) are
+   players split into as few groups as possible, each with its own clue. recentT = clues from the last rounds. */
+function hdBuildCast(pids, level, recent, pics, recentT){
   const maxT = [1, 1, 2, 3, 3][level - 1] || 1, minT = level >= 5 ? 2 : 1;
-  const ids = shuffle(pids), sizes = [];
-  for (let left = ids.length; left > 0;) { if (left === 3) { sizes.push(3); left = 0; } else { sizes.push(2); left -= 2; } }
-  const taken = new Set(), usedT = new Set(), cast = {}, grp = {}, groups = [];
+  const ids = shuffle(pids);
   // Relax difficulty and recent rules before trying another pictured identity.
   const tries = [c => pics.has(c.i) && c.tier <= maxT && c.tier >= minT && !recent.includes(c.i),
     c => pics.has(c.i) && c.tier <= maxT && !recent.includes(c.i),
     c => pics.has(c.i) && c.tier <= maxT,
     c => pics.has(c.i) && !recent.includes(c.i), c => pics.has(c.i)];
-  let at = 0;
-  for (let gi = 0; gi < sizes.length; gi++) {
-    const k = sizes[gi];
-    const who = ids.slice(at, at + k); at += k;
-    let res = null, t = 0;
-    for (; t < tries.length; t++) { res = hdPickGroup(HD_CH.filter(c => !taken.has(c.i) && tries[t](c)), k, usedT); if (res) break; }
-    if (!res) return null;
-    usedT.add(res.t);
-    who.forEach((pid, j) => { cast[pid] = res.chars[j].i; grp[pid] = gi; taken.add(res.chars[j].i); });
-    groups.push({ ids: who, t: res.t });
+  for (let n = 1; n <= Math.max(1, Math.floor(ids.length / 2)); n++) {
+    // n groups, sizes as even as possible (never fewer than 2 in a group)
+    const sizes = Array.from({ length: n }, (_, g) => Math.floor(ids.length / n) + (g < ids.length % n ? 1 : 0));
+    const taken = new Set(), usedT = new Set(recentT || []), cast = {}, grp = {}, groups = [];
+    let at = 0, ok = true;
+    for (let gi = 0; gi < n && ok; gi++) {
+      const k = sizes[gi], who = ids.slice(at, at + k); at += k;
+      let res = null;
+      for (let t = 0; t < tries.length && !res; t++) res = hdPickGroup(HD_CH.filter(c => !taken.has(c.i) && tries[t](c)), k, usedT);
+      if (!res) { ok = false; break; }
+      usedT.add(res.t);
+      who.forEach((pid, j) => { cast[pid] = res.chars[j].i; grp[pid] = gi; taken.add(res.chars[j].i); });
+      groups.push({ ids: who, t: res.t });
+    }
+    if (ok) return { cast, grp, groups };
   }
-  return { cast, grp, groups };
+  return null;
 }
 
 /* =====================================================================
@@ -116,10 +122,11 @@ function hdStart(){
   if (parts.length < 2) { fxTo(S.hostPid, { kind: 'toast', msg: 'You need at least 2 beans online to play 🧠' }); queueBroadcast(); return false; }
   const level = nextLevel(S), room = !!S.settings.room;
   const pics = hdPicSet();
-  const deal = pics.size >= parts.length ? hdBuildCast(parts, level, S.usedCh || [], pics) : null;
-  if (!deal) { fxTo(S.hostPid, { kind: 'toast', msg: 'Not enough pictured identities can form clue pairs for this group. Add more pictures or use fewer players.', big: true }); return false; }
+  const deal = pics.size >= parts.length ? hdBuildCast(parts, level, S.usedCh || [], pics, S.usedT || []) : null;
+  if (!deal) { fxTo(S.hostPid, { kind: 'toast', msg: 'Not enough pictured identities share a clue for this group. Add more pictures or use fewer players.', big: true }); return false; }
   const { cast, grp, groups } = deal;
   S.usedCh = (S.usedCh || []).concat(Object.values(cast)).slice(-150);
+  S.usedT = (S.usedT || []).concat(groups.map(g => g.t)).slice(-4);     // try not to repeat the last few clues
   S.r = { kind: 'heads', n: ++S.round, level, room, players: parts, cast, grp, groups, ready: {}, clueEnds: Date.now() + (room ? 45000 : 30000),
           order: shuffle(parts), ti: 0, tStart: 0, tEnds: 0, limit: (S.settings.hturn || 2) * 60000,
           res: {}, miss: {}, bonus: {}, half: {}, hints: {}, perks: {}, last: null,
@@ -356,9 +363,10 @@ function hdFit(txt, maxPx, hFrac){
 }
 function hdClueHTML(small){
   const r = V.r, g = r.groups[r.grp[ME.pid]]; if (!g) return '';
-  const mates = g.ids.filter(id => id !== ME.pid);
+  const mates = g.ids.filter(id => id !== ME.pid), all = g.ids.length >= r.order.length;
   const lead = g.people ? (mates.length > 1 ? `All ${mates.length + 1} identities` : 'Both identities') : (mates.length > 1 ? `All ${mates.length + 1} of your characters` : 'Both your characters');
-  return `<p${small ? ' class="small"' : ' style="font-size:18px"'}>🤝 Linked with <b>${mates.map(id => esc(P(id).name)).join(' & ')}</b></p>
+  const who = all && mates.length > 1 ? 'Everyone in this round has the same clue' : `Linked with <b>${mates.map(id => esc(P(id).name)).join(' & ')}</b>`;
+  return `<p${small ? ' class="small"' : ' style="font-size:18px"'}>🤝 ${who}</p>
     <div class="clue${small ? ' sm' : ''}">${lead} <b>${esc(g.t)}</b></div>`;
 }
 function hdHintsHTML(){ const hs = (V.me && V.me.hints) || []; return hs.length ? `<div class="hints">${hs.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''; }
@@ -502,7 +510,7 @@ function drawHRes(){
       <div class="pt">${x.ok ? fmtMs(x.t) : '—'}${rv.deltas[x.pid] ? `<span class="d">+${rv.deltas[x.pid]}</span>` : ''}</div></div>`;
   }).join('')}</div></div>`;
   const chOf = pid => { const x = rv.rank.find(y => y.pid === pid); return x ? `${hdThumb(x.c)}${esc(x.c.n)}` : '?'; };
-  h += `<div class="card"><h3>🤝 The links</h3>${rv.groups.map(g => `<p><b>${g.ids.map(id => `${esc(P(id).name)} (${chOf(id)})`).join(' + ')}</b><br><span class="small">${g.ids.length > 2 ? 'All of them' : 'Both'} ${esc(g.t)}</span></p>`).join('')}</div>`;
+  h += `<div class="card"><h3>🤝 ${rv.groups.length > 1 ? 'The links' : 'The clue'}</h3>${rv.groups.map(g => `<p><b>${g.ids.map(id => `${esc(P(id).name)} (${chOf(id)})`).join(' + ')}</b><br><span class="small">${g.ids.length > 2 ? 'All of them' : 'Both'} ${esc(g.t)}</span></p>`).join('')}</div>`;
   if (rv.awards.length) h += `<div class="card"><h3>🏅 Awards</h3><div class="awards">${rv.awards.map(a => `<div class="aw">${beanSVG(P(a.pid).av)}<div><b>${a.e} ${a.t}</b><div class="small muted">${esc(P(a.pid).name)}</div></div></div>`).join('')}</div></div>`;
   h += `<div class="card"><h3>🏆 Scores</h3>${scoreHTML(rv.deltas)}</div>`;
   if (V.isHost) h += `<button class="btn big pink" id="nextBtn">▶ Next round — Level ${V.nextLevel} ${lvlEmoji(V.nextLevel)}</button>

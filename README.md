@@ -22,7 +22,7 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 
 ## 🧠 Bean Heads
 A "who am I?" game with its own TV game-show look, unlocked by its own admin password.
-- Everyone gets a pictured identity from games, movies, cartoons, books, comics, anime, or famous real people. Identities come in pairs (or one trio when the count is odd) and share a true fact as their clue: "Both your characters have fur." With 3 players that's one trio ("All 3 of your characters are dogs"); with 4 it's two pairs with different clues; with 5, a pair and a trio; and so on.
+- Everyone gets a pictured identity from games, movies, cartoons, books, comics, anime, or famous real people. All the identities in a round share one true fact, which is everyone's clue: "Both your characters have fur" with 2 players, "All 4 of your characters have a tail" with 4. So every character you see in a round fits your clue. The game tries not to repeat the last few rounds' clues. Only if no fact fits everyone (not the case with the current pictures, even for 16 players) are players split into as few groups as possible, each with its own clue.
 - Players take turns, any number of players from 2 up, in a random order. Your stopwatch only runs on your turn, up to a limit the host sets (1–5 minutes). The fastest correct guess wins the round.
 - If the guessing player's phone drops offline, their turn is only skipped after 15 seconds offline in a row, so a reload or a quick switch to the call app is fine.
 - **Same room:** everyone reads the clue and presses Start. Then every phone counts down 3-2-1 while it goes on your forehead (screen facing out), shows who goes first, and the pictures and the first timer appear together. On your turn, ask questions out loud. When you know who you are, take your phone down and tap "I got it": your time is recorded and the next player's timer starts straight away (their phone buzzes).
@@ -32,7 +32,7 @@ A "who am I?" game with its own TV game-show look, unlocked by its own admin pas
 - Every dealt identity has a real picture. The site includes 154 local pictures, with their Pinterest image sources listed in `pics/sources.json`. Pictures can also come from two places:
   - **🖼️ Picture pack** (button in a Bean Heads lobby): the host picks pictures on their own phone, one at a time or lots at once (files named after the character are matched automatically). They're shrunk, saved only in that phone's browser, and sent over the game link only to players in the lobby, and only to those allowed to see that character (never your own character in Online mode). Nothing is uploaded to the site.
   - **`pics/` folder** in this repo: image files named after a character are picked up automatically. Anything here is public; see `pics/README.md`.
-  - Bean Heads always deals identities with pictures. If there are too few pictured identities to make clue pairs, the host sees a clear message instead of a name-only card.
+  - Bean Heads always deals identities with pictures. If there are too few pictured identities that share a clue, the host sees a clear message instead of a name-only card.
 
 ## Files
 - `index.html`: layout and styles

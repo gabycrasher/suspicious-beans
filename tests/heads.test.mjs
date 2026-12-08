@@ -50,13 +50,15 @@ test('famous people join the pictured cast and accept familiar answers', () => {
   assert.ok(HD_SITE.map[ronaldo.i]);
 });
 
-test('clue pairing deals only pictured identities from different franchises', () => {
+test('everyone in a round shares one clue, dealt from pictured identities in different franchises', () => {
   const pictured = new Set(Object.keys(HD_SITE.map).map(Number));
-  for (const count of [2, 3, 4, 7, 12]) {
+  for (const count of [2, 3, 4, 5, 6, 7, 8, 12, 16]) {
     for (let round = 0; round < 30; round++) {
-      const deal = hdBuildCast(Array.from({ length: count }, (_, i) => `p${i}`), 1 + round % 5, [], pictured);
+      const deal = hdBuildCast(Array.from({ length: count }, (_, i) => `p${i}`), 1 + round % 5, [], pictured, ['tail', 'animal']);
       assert.ok(deal, `${count} player deal failed`);
       assert.equal(Object.keys(deal.cast).length, count);
+      // one clue for the whole round, so every character a player sees fits their clue
+      assert.equal(deal.groups.length, 1, `${count} players got ${deal.groups.length} different clues`);
       for (const group of deal.groups) {
         const chars = group.ids.map(id => HD_CH[deal.cast[id]]);
         assert.ok(chars.every(c => pictured.has(c.i) && c.traits.includes(group.t)));
@@ -164,7 +166,7 @@ test('a player is only skipped after 15 s offline in a row on their turn', () =>
   assert.equal(r.last.why, 'away');
 });
 
-test('5 players in the same room: a pair + a trio, turns run back to back, fastest wins', () => {
+test('5 players in the same room: one shared clue, turns run back to back, fastest wins', () => {
   const ids = ['a', 'b', 'c', 'd', 'e'];
   const S = ctx.H.S = {
     order: ids, players: Object.fromEntries(ids.map(id => [id, { online: true, spec: false, name: id.toUpperCase(), score: 0 }])),
@@ -172,7 +174,9 @@ test('5 players in the same room: a pair + a trio, turns run back to back, faste
   };
   assert.equal(hdStart(), true);
   const r = S.r;
-  assert.deepEqual([...r.groups.map(g => g.ids.length)].sort(), [2, 3]);
+  assert.equal(r.groups.length, 1);
+  assert.equal(r.groups[0].ids.length, 5);
+  assert.ok(Object.values(r.cast).every(i => HD_CH[i].traits.includes(r.groups[0].t)), 'every character fits the clue');
   ids.forEach(id => hdRecv(id, { t: 'hready' }));
   assert.equal(S.phase, 'hplay');
   const times = [30, 12, 45, 25, 8];                   // seconds each player takes, in turn order
@@ -185,4 +189,12 @@ test('5 players in the same room: a pair + a trio, turns run back to back, faste
   assert.equal(S.phase, 'hres');
   const byTime = r.order.map((pid, i) => [pid, times[i]]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
   assert.deepEqual([...r.rv.rank.map(x => x.pid)], byTime);
+});
+
+test('if no fact fits everyone, players split into as few clue groups as possible', () => {
+  const pick4 = ['Mickey Mouse', 'Jerry', 'Albert Einstein', 'Isaac Newton'].map(n => HD_CH.find(c => c.n === n).i);
+  const deal = hdBuildCast(['a', 'b', 'c', 'd'], 1, [], new Set(pick4), []);
+  assert.ok(deal);
+  assert.equal(deal.groups.length, 2);
+  for (const g of deal.groups) assert.ok(g.ids.every(id => HD_CH[deal.cast[id]].traits.includes(g.t)));
 });
