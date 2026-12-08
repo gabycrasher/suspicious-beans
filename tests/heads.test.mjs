@@ -12,12 +12,12 @@ const ctx = {
   rnd: Math.random, pick: xs => xs[Math.floor(Math.random() * xs.length)],
   shuffle: xs => [...xs].sort(() => Math.random() - .5),
   esc: x => String(x), nextLevel: () => 1,
-  fxTo() {}, queueBroadcast() {},
+  fxTo() {}, fxAll() {}, queueBroadcast() {}, rollPerk: () => 'hsrc', givePerk: () => true,
 };
 const chars = await readFile(new URL('characters.js', root), 'utf8');
 const heads = await readFile(new URL('heads.js', root), 'utf8');
-runInNewContext(chars + '\n' + heads + '\nthis.api={HD_CH,HD_SITE,hdMatchFile,hdBuildCast,hdStart,hdView,hdFace,hdMatch};', ctx);
-const { HD_CH, HD_SITE, hdMatchFile, hdBuildCast, hdStart, hdView, hdFace, hdMatch } = ctx.api;
+runInNewContext(chars + '\n' + heads + '\nthis.api={HD_CH,HD_SITE,hdMatchFile,hdBuildCast,hdStart,hdView,hdFace,hdMatch,hdRecv,hdTick};', ctx);
+const { HD_CH, HD_SITE, hdMatchFile, hdBuildCast, hdStart, hdView, hdFace, hdMatch, hdRecv, hdTick } = ctx.api;
 
 test('all public picture files map uniquely to a known identity', async () => {
   assert.equal(names.length, 154);
@@ -97,4 +97,92 @@ test('online players cannot see their own identity and room players only see the
   assert.ok(!room.r.cast.b);
   assert.doesNotMatch(hdFace(room.r.cast.a), /class="em"|❓/);
   assert.match(hdFace(room.r.cast.a), /<img/);
+});
+
+test('turns: both press Start, one tap "I got it" in the same room, no time penalty online', () => {
+  const near = (a, b, tol = 250) => assert.ok(Math.abs(a - b) <= tol, `${a} is not close to ${b}`);
+  const S = ctx.H.S = {
+    order: ['a', 'b'], players: { a: { online: true, spec: false, name: 'A', score: 0 }, b: { online: true, spec: false, name: 'B', score: 0 } },
+    hostPid: 'a', settings: { hostPlays: true, room: true, hturn: 1, dares: false }, usedCh: [], round: 0, phase: 'lobby', done: 0,
+  };
+  // same room: nothing starts until everyone presses Start, then 3-2-1 + "X goes first" (5 s) before the first timer
+  assert.equal(hdStart(), true);
+  hdRecv('a', { t: 'hready' });
+  assert.equal(S.phase, 'hclue');
+  hdRecv('b', { t: 'hready' });
+  assert.equal(S.phase, 'hplay');
+  let r = S.r;
+  near(r.tStart - Date.now(), 5000);
+  const [first, second] = r.order;
+  assert.equal(hdRecv(first, { t: 'hgot' }), false, 'no "I got it" before the timer starts');
+  assert.equal(hdRecv(second, { t: 'hgot' }), false, 'not your turn');
+  r.tStart = Date.now() - 12000; r.tEnds = r.tStart + r.limit;
+  assert.equal(hdRecv(first, { t: 'hgot' }), true);
+  assert.ok(r.res[first].ok);
+  near(r.res[first].ms, 12000);
+  assert.equal(r.ti, 1);
+  near(r.tStart, Date.now(), 100);                     // the next player's timer starts straight away
+  r.tStart = Date.now() - 7000; r.tEnds = r.tStart + r.limit;
+  hdRecv(second, { t: 'hgot' });
+  assert.equal(S.phase, 'hres');
+  assert.equal(r.rv.rank[0].pid, second, 'shortest time wins');
+
+  // online: a wrong guess costs no time, a right one stops the clock
+  S.phase = 'lobby'; S.settings.room = false;
+  assert.equal(hdStart(), true);
+  hdRecv('a', { t: 'hready' }); hdRecv('b', { t: 'hready' });
+  r = S.r;
+  near(r.tStart - Date.now(), 3000);                   // "your turn" 3-2-1
+  const p = r.order[0];
+  r.tStart = Date.now() - 20000; r.tEnds = r.tStart + r.limit;
+  assert.equal(hdRecv(p, { t: 'hguess', g: 'definitely not this one' }), true);
+  assert.ok(!r.res[p]);
+  assert.equal(r.miss[p], 1);
+  r.lastG[p] = 0;
+  hdRecv(p, { t: 'hguess', g: HD_CH[r.cast[p]].n });
+  assert.ok(r.res[p].ok);
+  near(r.res[p].ms, 20000);                            // no +10 s added
+  near(r.tStart - Date.now(), 3000);                   // next player's "your turn" countdown
+});
+
+test('a player is only skipped after 15 s offline in a row on their turn', () => {
+  const S = ctx.H.S, r = S.r;
+  const p = r.order[r.ti], now = Date.now();
+  r.tStart = now - 5000; r.tEnds = now + 120000;        // plenty of time left on the clock
+  S.players[p].online = false;
+  hdTick(now);                                         // just dropped (reload / switched to the call app)
+  hdTick(now + 10000);
+  assert.ok(!r.res[p], 'still their turn after 10 s offline');
+  S.players[p].online = true;
+  hdTick(now + 11000);                                 // back online -> the offline count resets
+  S.players[p].online = false;
+  hdTick(now + 12000);
+  hdTick(now + 26000);
+  assert.ok(!r.res[p], 'a fresh drop gets a fresh 15 s');
+  hdTick(now + 27500);
+  assert.equal(r.res[p].ok, false);
+  assert.equal(r.last.why, 'away');
+});
+
+test('5 players in the same room: a pair + a trio, turns run back to back, fastest wins', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+  const S = ctx.H.S = {
+    order: ids, players: Object.fromEntries(ids.map(id => [id, { online: true, spec: false, name: id.toUpperCase(), score: 0 }])),
+    hostPid: 'a', settings: { hostPlays: true, room: true, hturn: 2, dares: false }, usedCh: [], round: 0, phase: 'lobby', done: 0,
+  };
+  assert.equal(hdStart(), true);
+  const r = S.r;
+  assert.deepEqual([...r.groups.map(g => g.ids.length)].sort(), [2, 3]);
+  ids.forEach(id => hdRecv(id, { t: 'hready' }));
+  assert.equal(S.phase, 'hplay');
+  const times = [30, 12, 45, 25, 8];                   // seconds each player takes, in turn order
+  r.order.forEach((pid, i) => {
+    assert.equal(r.order[r.ti], pid);
+    r.tStart = Date.now() - times[i] * 1000; r.tEnds = r.tStart + r.limit;
+    assert.equal(hdRecv(pid, { t: 'hgot' }), true);
+    if (i < ids.length - 1) assert.ok(Math.abs(r.tStart - Date.now()) <= 100, 'next timer starts straight away');
+  });
+  assert.equal(S.phase, 'hres');
+  const byTime = r.order.map((pid, i) => [pid, times[i]]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+  assert.deepEqual([...r.rv.rank.map(x => x.pid)], byTime);
 });

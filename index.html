@@ -454,15 +454,25 @@ body.heads .timer:empty{display:none}
 .pkrow .hthumb{width:46px;height:46px;font-size:28px;margin:0}
 .pkrow .btn{flex:none}
 .pklist{margin-top:8px;max-height:46vh;overflow:auto}
-/* Q&A feed */
-.feed{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
-.qa{border:2px solid rgba(47,224,255,.55);border-radius:12px;padding:8px 10px;background:#0b1146}
-.qa .q{font-weight:900;font-size:17px}
-.qa.bad{border-color:#ff5b6e;background:rgba(255,91,110,.12)}
-.qa .as{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.qa .ab{font:inherit;font-size:14px;font-weight:900;border:2px solid #2fe0ff;border-radius:999px;padding:4px 11px;background:#16206a;color:#f2f5ff;cursor:pointer}
-.qa .ab.on{background:#ffc93c;border-color:#ffc93c;color:#1a1240}
-span.ab{cursor:default}
+/* online: the turn clock in the corner of the screen */
+.hcorner{position:fixed;top:calc(64px + env(safe-area-inset-top));right:10px;z-index:22;display:flex;flex-direction:column;align-items:center;min-width:96px;padding:6px 12px 4px;border-radius:14px;background:#050927;border:2px solid #2fe0ff;box-shadow:0 0 16px rgba(47,224,255,.35),0 4px 0 #03061c;font-family:'Bungee',sans-serif;font-size:12px;color:#f2f5ff;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcorner.mine{border-color:#ffc93c;box-shadow:0 0 18px rgba(255,201,60,.5),0 4px 0 #03061c}
+body.heads .hcorner .timer{display:block;margin:2px 0 0;padding:0;font-size:24px;border:none;background:none;box-shadow:none}
+/* the last 10 seconds: the clock turns into a red countdown */
+body.heads .timer.final{color:#ff5b6e;border-color:#ff5b6e;text-shadow:0 0 14px rgba(255,91,110,.9);animation:pulse .5s infinite}
+body.heads .hcorner .timer.final{font-size:34px}
+.fore .ftop .timer.final{font-size:1.5em}
+/* phones: a slim one-line pill, and the round chips move left so it covers nothing */
+@media(max-width:560px){
+  .hcorner{flex-direction:row;gap:6px;min-width:0;padding:4px 10px;border-radius:999px;right:8px;font-size:11px;max-width:48vw}
+  body.heads .hcorner .timer{margin:0;font-size:18px}
+  body.heads .hcorner .timer.final{font-size:22px}
+  .hcorner + .center{padding-right:134px;text-align:left}
+}
+/* 3-2-1 before a turn */
+.cdn{font-family:'Bungee',sans-serif;font-size:96px;line-height:1.1;color:#ffc93c;-webkit-text-stroke:4px #03061c;paint-order:stroke fill;text-shadow:0 6px 0 #03061c,0 0 30px rgba(255,201,60,.6)}
+.cdn.go{animation:popIn .5s cubic-bezier(.2,1.6,.4,1)}
+.fore .fgo{font-family:'Bungee',sans-serif;font-size:clamp(38px,10vmin,96px);line-height:1.15;-webkit-text-stroke:4px #03061c;paint-order:stroke fill;text-shadow:0 6px 0 #03061c;animation:popIn .5s cubic-bezier(.2,1.6,.4,1)}
 /* same room: the forehead screen, a sunburst in your bean's colour */
 .fore{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;padding:calc(64px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));color:#fff;text-align:center;overflow:hidden;background:repeating-conic-gradient(from 0deg at 50% 42%,var(--c1) 0 9deg,var(--c2) 9deg 18deg)}
 .fore::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,transparent 25%,rgba(3,6,28,.6) 95%);pointer-events:none}
@@ -498,8 +508,8 @@ span.ab{cursor:default}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="questions.js?v=10"></script>
-<script src="characters.js?v=14"></script>
-<script src="game.js?v=14"></script>
-<script src="heads.js?v=14"></script>
+<script src="characters.js?v=18"></script>
+<script src="game.js?v=18"></script>
+<script src="heads.js?v=18"></script>
 </body>
 </html>
