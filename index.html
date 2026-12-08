@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#2b1d3a;--p1:#ffe3f1;--p2:#d6f4ff;--p3:#fff6c9;--card:#fff;--text:#2b1d3a;--muted:#7a6a8a;--line:#2b1d3a;--shadow:#2b1d3a;--accent:#ff5fa2;--accent2:#ffd23f;--chip:#fff;--input:#fff;--track:rgba(43,29,58,.08)}
+body.heads{--p1:#070b2e;--p2:#151a5c;--p3:#2a1f7a;--card:#121a5a;--text:#f2f5ff;--muted:#a9b6ea;--line:#2fe0ff;--shadow:#03061c;--accent:#ffc93c;--accent2:#2fe0ff;--chip:#1a2470;--input:#0b1146;--track:rgba(255,255,255,.08);--ink:#03061c}
 body.mature{--p1:#12051a;--p2:#2e0a26;--p3:#3b0d33;--card:#231030;--text:#ffeaf4;--muted:#d6a5c3;--line:#ff4d8d;--shadow:#000;--accent:#ff2e6e;--accent2:#ff9f1c;--chip:#33163f;--input:#180a21;--track:rgba(255,255,255,.08)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{min-height:100%}
@@ -302,6 +303,75 @@ body.tv .ans .a{font-size:36px}
 body.tv .qcard h2{font-size:42px}
 body.tv .sus{width:150px}body.tv .sus .bean{width:100px;height:122px}
 
+/* ---------- Bean Heads: its own look, a TV game show (dark stage, spotlights, marquee lights, neon) ---------- */
+body.heads{background:radial-gradient(ellipse 65% 45% at 12% -8%,rgba(47,224,255,.32),transparent 70%),radial-gradient(ellipse 65% 45% at 88% -8%,rgba(255,201,60,.28),transparent 70%),radial-gradient(circle at 50% 125%,#3a1f8f,transparent 62%),linear-gradient(180deg,#070b2e,#12124c);background-attachment:fixed}
+body.heads::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(#fff 1px,transparent 1.6px);background-size:44px 44px;opacity:.08}
+body.heads h2,body.heads .hd-show{font-family:'Bungee','Lilita One',sans-serif;font-weight:400;letter-spacing:.3px}
+body.heads h3,body.heads .btn,body.heads .seg button{font-family:'Fredoka','Lilita One',sans-serif;font-weight:700}
+body.heads .card{border:2px solid rgba(47,224,255,.8);border-radius:16px;background:linear-gradient(180deg,#16206a,#0d1350);box-shadow:0 0 0 2px #03061c,0 0 26px rgba(47,224,255,.25),0 6px 0 #03061c}
+body.heads .btn{border-color:#03061c;border-radius:14px}
+body.heads .btn.pink{background:linear-gradient(180deg,#ffd75e,#ffb800);color:#1a1240;box-shadow:0 5px 0 #8a5a00,0 0 18px rgba(255,201,60,.45)}
+body.heads .btn.blue{background:linear-gradient(180deg,#5ff0ff,#1fb8e0);color:#06123a}
+body.heads .btn.white{background:#1c2878;color:#f2f5ff;border-color:#2fe0ff}
+body.heads .chip{border-color:#2fe0ff;border-width:2px}
+body.heads .chip.now,body.heads .seg button.on{color:#1a1240}
+body.heads .seg{border-color:#2fe0ff}
+body.heads .pl{border-color:rgba(47,224,255,.6);border-radius:14px}
+body.heads #top .brand{font-family:'Bungee',sans-serif;color:#ffc93c;text-shadow:0 0 12px rgba(255,201,60,.75)}
+body.heads .roomcode{font-family:'Bungee',sans-serif;color:#ffc93c;-webkit-text-stroke:0;text-shadow:0 0 18px rgba(255,201,60,.7),0 4px 0 #7a4b00}
+body.heads .timer{display:table;margin:10px auto 0;font-family:'Bungee',sans-serif;font-size:26px;color:#2fe0ff;background:#050927;border:2px solid #2fe0ff;border-radius:12px;padding:4px 16px;text-shadow:0 0 12px rgba(47,224,255,.8);box-shadow:inset 0 0 14px rgba(47,224,255,.25)}
+body.heads .timer.big{font-size:40px;margin:8px auto 4px}
+body.heads .timer.hurry{color:#ff5b6e;border-color:#ff5b6e;text-shadow:0 0 12px rgba(255,91,110,.8)}
+body.heads .timer:empty{display:none}
+/* marquee sign with chasing bulbs */
+.hlogo{position:relative;display:inline-flex;flex-direction:column;align-items:center;font-family:'Bungee',sans-serif;color:#ffc93c;padding:18px 26px 14px;margin:2px 0 12px;border-radius:18px;background:radial-gradient(circle at 50% 0,#3a1f8f,#170c45);border:4px solid #ffc93c;box-shadow:0 0 34px rgba(255,201,60,.35),inset 0 0 22px rgba(0,0,0,.55),0 6px 0 #03061c}
+.hlogo span{font-size:clamp(30px,9vw,50px);line-height:1;text-shadow:0 0 16px rgba(255,201,60,.85),0 4px 0 #7a4b00}
+.hlogo small{font-size:12px;letter-spacing:4px;color:#2fe0ff;margin-top:6px;text-shadow:0 0 8px rgba(47,224,255,.8)}
+.hlogo::before{content:'';position:absolute;inset:3px;border-radius:13px;padding:5px;background:radial-gradient(circle,#fff3b0 0 2.6px,transparent 3.6px) 0 0/16px 16px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:bulbs .9s steps(2) infinite;pointer-events:none}
+@keyframes bulbs{to{background-position:16px 0}}
+/* the clue: a lit-up answer board */
+.clue{font-family:'Bungee',sans-serif;font-size:21px;line-height:1.25;color:#fff;padding:16px 12px;margin:8px 0 12px;border:3px solid #ffc93c;border-radius:14px;background:linear-gradient(180deg,#1d2e93,#0e1660);box-shadow:0 0 20px rgba(255,201,60,.35),inset 0 0 20px rgba(0,0,0,.45)}
+.clue b{color:#2fe0ff;font-weight:400;text-shadow:0 0 10px rgba(47,224,255,.7)}
+.clue.sm{font-size:16px;padding:10px}
+.hints{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 10px}
+.hints .chip{box-shadow:none;white-space:normal;border-color:#ffc93c}
+/* characters are trading cards: the header colour shows where they're from */
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px}
+.hgrid.one{grid-template-columns:minmax(0,240px);justify-content:center;margin:10px 0}
+.hcard{position:relative;text-align:center;padding:24px 8px 8px;border:3px solid #ffc93c;border-radius:14px;background:linear-gradient(180deg,var(--src,#3a4bb8) 0 58px,#0e1550 58px);box-shadow:0 0 0 2px #03061c,0 6px 0 #03061c;transition:transform .2s}
+.hcard .hsrc{position:absolute;top:4px;left:8px;font-family:'Bungee',sans-serif;font-size:10px;color:#1a1240;letter-spacing:.5px}
+.hcard .he{width:70px;height:70px;margin:0 auto;display:grid;place-items:center;font-size:42px;line-height:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dfe6ff);border:3px solid #03061c;box-shadow:0 4px 0 #03061c}
+.hcard .hn{font-family:'Fredoka','Lilita One',sans-serif;font-weight:700;font-size:18px;line-height:1.1;margin-top:8px;color:#fff;word-break:break-word}
+.hcard .hf{font-size:11px;color:#a9b6ea;min-height:14px}
+.hcard .who{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(47,224,255,.4);font-size:13px;color:#f2f5ff}
+.hcard .who .bean{width:24px;height:30px;flex:none}
+.hcard.me{background:repeating-linear-gradient(45deg,#16206a 0 10px,#0e1550 10px 20px)}
+.hcard.me .he{background:#1c2878;color:#fff;filter:none}
+.hcard.turn{border-color:#2fe0ff;box-shadow:0 0 0 3px #03061c,0 0 26px rgba(47,224,255,.75),0 6px 0 #03061c;transform:scale(1.05)}
+.hcard.big .he{width:110px;height:110px;font-size:70px}.hcard.big .hn{font-size:26px}.hcard.big .hf{font-size:14px}
+.hcard .hr{position:absolute;top:-13px;right:-8px;font-size:12px;padding:2px 8px;box-shadow:none;z-index:1}
+/* Q&A feed */
+.feed{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
+.qa{border:2px solid rgba(47,224,255,.55);border-radius:12px;padding:8px 10px;background:#0b1146}
+.qa .q{font-weight:900;font-size:17px}
+.qa.bad{border-color:#ff5b6e;background:rgba(255,91,110,.12)}
+.qa .as{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qa .ab{font:inherit;font-size:14px;font-weight:900;border:2px solid #2fe0ff;border-radius:999px;padding:4px 11px;background:#16206a;color:#f2f5ff;cursor:pointer}
+.qa .ab.on{background:#ffc93c;border-color:#ffc93c;color:#1a1240}
+span.ab{cursor:default}
+/* same room: the forehead screen, a sunburst in your bean's colour */
+.fore{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;padding:calc(64px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));color:#fff;text-align:center;overflow:hidden;background:repeating-conic-gradient(from 0deg at 50% 42%,var(--c1) 0 9deg,var(--c2) 9deg 18deg)}
+.fore::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,transparent 25%,rgba(3,6,28,.6) 95%);pointer-events:none}
+.fore>*{position:relative}
+.fore .ftop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;align-items:center;padding:6px 18px;border-radius:999px;background:rgba(3,6,28,.78);border:2px solid #2fe0ff;box-shadow:0 0 16px rgba(47,224,255,.4);font-family:'Bungee',sans-serif;font-size:clamp(14px,3.8vmin,28px)}
+.fore .ftop .timer{margin:0;padding:0 8px;font-size:inherit;border:none;background:none;box-shadow:none}
+.fore .fe{width:min(34vh,50vw);height:min(34vh,50vw);display:grid;place-items:center;font-size:min(22vh,32vw);line-height:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e2e9ff);border:6px solid #03061c;box-shadow:0 0 0 7px #ffc93c,0 0 40px rgba(255,201,60,.6),0 10px 0 #03061c}
+.fore .fn{font-family:'Bungee',sans-serif;line-height:1.05;word-break:break-word;max-width:100%;margin-top:1vh;-webkit-text-stroke:3px #03061c;paint-order:stroke fill;text-shadow:0 5px 0 #03061c,0 0 24px rgba(0,0,0,.4)}
+.fore .ff{font-size:clamp(14px,3.4vmin,24px);font-weight:900;-webkit-text-stroke:1px #03061c;paint-order:stroke fill;text-shadow:0 2px 0 #03061c}
+.fore .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;width:100%;max-width:520px;margin-top:1vh}
+.fore .acts .btn.big{flex:1 1 240px;width:auto}
+.fore .cd{font-family:'Bungee',sans-serif;font-size:min(40vh,56vw);line-height:1;color:#ffc93c;-webkit-text-stroke:5px #03061c;paint-order:stroke fill;text-shadow:0 8px 0 #03061c,0 0 40px rgba(255,201,60,.7)}
+.fore .cd.go{animation:popIn .5s cubic-bezier(.2,1.6,.4,1)}
 @media (max-width:420px){.card{padding:14px;border-radius:20px}.answers{grid-template-columns:repeat(2,1fr);gap:10px}.vgrid{grid-template-columns:repeat(2,1fr)}.bar{grid-template-columns:36px 70px 1fr 34px;gap:6px}.bar .bean{width:34px;height:42px}.sus{width:92px}.sus .bean{width:62px;height:76px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
@@ -319,7 +389,9 @@ body.tv .sus{width:150px}body.tv .sus .bean{width:100px;height:122px}
 <canvas id="fx"></canvas>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="questions.js"></script>
-<script src="game.js"></script>
+<script src="questions.js?v=8"></script>
+<script src="characters.js?v=8"></script>
+<script src="game.js?v=8"></script>
+<script src="heads.js?v=8"></script>
 </body>
 </html>

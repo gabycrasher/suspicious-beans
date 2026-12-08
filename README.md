@@ -9,7 +9,7 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 - Everyone else opens the site on their own phone and types the room password. A laptop or TV can join as a watch-only big screen.
 - The host's device runs the game. Players connect to it directly over WebRTC with [PeerJS](https://peerjs.com), so there is no game server or database.
 - If two phones can't connect directly (mobile data, different networks, strict Wi-Fi), the game switches to a backup route after about 7 seconds. It relays messages through public MQTT brokers (EMQX, HiveMQ and Mosquitto) over secure WebSockets. Relayed messages are encrypted with a key made from the room password.
-- There are two modes, picked by which admin password is used: **Family** and **After Dark (18+)**. Each has its own question bank in `questions.js`.
+- One site, three games. The admin password the host types picks which one the lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, or **Bean Heads**. Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
 - Everyone types their own answer; there are no multiple-choice options.
 - In the debate, every player takes a turn explaining why they put their answer, crew and imposters alike. In Online mode the screen shows the turn order, then the floor opens for arguing.
 - The host picks where you're playing:
@@ -17,11 +17,23 @@ A goofy party game for phones. Everyone gets the same secret question, except th
   - **Online**: the question and everyone's answers show on every screen. This works best on a video call.
 - The difficulty goes up every couple of rounds. The two questions get closer together, timers get shorter, and twist rounds appear.
 - The host can kick players, skip phases, cancel a round, or end the lobby (which signs everyone out). If the host also plays, they see exactly what every other player sees.
-- Perks are earned with a loot meter: +1 ⭐ for voting for an imposter, +2 ⭐ for escaping as the imposter. 3 ⭐ gives a guaranteed loot box, and any star-earning round has a small chance of a bonus drop. Perks are saved on each device for future games. Common ones are small; legendary ones are rare.
+- Perks are earned with a loot meter: +1 ⭐ for voting for an imposter, +2 ⭐ for escaping as the imposter. 3 ⭐ gives a guaranteed loot box, and any star-earning round has a small chance of a bonus drop. Common ones are small; legendary ones are rare.
+- Perks only last for one lobby. The host's device keeps every player's bag; everyone starts a lobby with 1 free common perk, and when the lobby ends the perks are gone.
+
+## 🧠 Bean Heads
+A "who am I?" game with its own TV game-show look, unlocked by its own admin password.
+- Everyone gets a secret character from games, movies, TV, books, comics, anime and legends. Characters come in pairs (or one trio when the count is odd) from different franchises that share a true fact, and that fact is the clue: "Both your characters have fur."
+- Players take turns. Your stopwatch only runs on your turn, up to a limit the host sets (1–5 minutes). The fastest correct guess wins the round.
+- **Same room:** after reading the clue, tap Ready and put your phone on your forehead, screen facing out. Your phone shows your character, whose turn it is, and the stopwatch. On your turn, ask yes/no questions out loud. When you've said it, tap "I got it": the clock stops, you see your character, and you tap Finish (or "I was wrong").
+- **Online:** you see everyone's character except your own. On your turn, type yes/no questions (the others tap Yes, No or Sort of) and type your guess. Small typos are accepted. A correct guess stops the clock; a wrong one adds 10 seconds.
+- Loot stays rare: only the round winner earns a ⭐ (3 ⭐ = a loot box), plus a 10% surprise drop. Bean Heads perks include First Letter, Name Counter, Where From?, Head Start, Big Rewind, Bonus Clue and Time Warp.
+- Characters are shown as emoji + name cards. No official character artwork is used or hosted.
 
 ## Files
 - `index.html`: layout and styles
 - `game.js`: game logic, networking, original bean art and sounds
 - `questions.js`: question pairs and dares
+- `characters.js`: the Bean Heads character list (names, aliases, emoji, true traits)
+- `heads.js`: the Bean Heads game (host logic and screens)
 
-All art, sounds and questions are original.
+All art, sounds and questions are original. Character names belong to their owners; Bean Heads only uses names and emoji.

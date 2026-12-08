@@ -12,15 +12,17 @@ const PREFIX = 'sbeans-gc-';
 const PEER_OPTS = { debug: 1, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } };
 const MQTT_JS = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-// SHA-256 of the two admin passwords (the passwords themselves are not stored here)
+// SHA-256 of the admin passwords (the passwords themselves are not stored here)
 const HASHES = {
   'd4f293722c97f5b8fb692891e549b3e38c3feec39337ad0c0bd893c3a65d7ade': 'family',
-  '91f8cc778b11169e0b6e7a3a318fe467dd1cb3fd9673a040de565e508a732bc3': 'mature'
+  '91f8cc778b11169e0b6e7a3a318fe467dd1cb3fd9673a040de565e508a732bc3': 'mature',
+  '98a8d424a4fc5e5179e52ea2824996378341f63e5df4bd4a226aba8b90e35d56': 'heads'
 };
-const REACTS = { family: ['😂','🤨','🧢','🚨','🤡','😱','👀','🔥'], mature: ['😂','🤨','🧢','🚨','😏','🥵','👀','🍑'] };
+const REACTS = { family: ['😂','🤨','🧢','🚨','🤡','😱','👀','🔥'], mature: ['😂','🤨','🧢','🚨','😏','🥵','👀','🍑'], heads: ['😂','🤯','🧠','🤔','👏','🔥','😱','👀'] };
 const LVL = {
   family: [['Easy Peasy','🫘'],['Getting Sus','👀'],['Spicy','🌶️'],['Sneaky','🐍'],['Diabolical','😈']],
-  mature: [['Warm Up','😏'],['Flirty','💋'],['Steamy','🔥'],['Filthy','🥵'],['Unhinged','😈']]
+  mature: [['Warm Up','😏'],['Flirty','💋'],['Steamy','🔥'],['Filthy','🥵'],['Unhinged','😈']],
+  heads: [['Super Famous','⭐'],['Famous Faces','🌟'],['True Fans','🎮'],['Deep Cuts','🧩'],['Big Brain','🧠']]
 };
 const TWISTS = {
   lightning: '⚡ TWIST: Lightning round — half the discussion time!',
@@ -28,6 +30,7 @@ const TWISTS = {
   agents: '👯 TWIST: Double Agents — one extra imposter!'
 };
 const TWIST_SHORT = { lightning: '⚡ Lightning round', double: '💰 Double points', agents: '👯 Double Agents' };
+const THEME_COL = { family: '#ff5fa2', mature: '#2e0a26', heads: '#070b2e' };
 const TYPES = { t:['⏱','a time (e.g. "20 min")'], n:['🔢','a number'], m:['💰','an amount of money'], a:['🎂','an age'], s:['📊','a number from 1 to 10'], p:['👤','a person — type their name'], w:['💬','a word or two'], l:['📍','a place'] };
 
 const PERKS = {
@@ -45,7 +48,6 @@ const PERKS = {
   veto:     { n:'Golden Veto', e:'🛡️', r:'legendary', d:'Every vote against you gets thrown out.', ph:['discuss','vote'] }
 };
 const RAR = { common:{c:'#8b97a6',l:'Common',p:62}, rare:{c:'#4d9de0',l:'Rare',p:27}, epic:{c:'#8a5cf6',l:'Epic',p:9}, legendary:{c:'#f59e0b',l:'Legendary',p:2} };
-const COMMONS = Object.keys(PERKS).filter(k => PERKS[k].r === 'common');
 const BAG_MAX = 15;
 
 /* ---------------- helpers ---------------- */
@@ -197,8 +199,9 @@ function flash(){ const f = $('#flash'); f.classList.remove('go'); void f.offset
 /* ---------------- my identity ---------------- */
 const ME = { pid: SS.get('pid', null) || ('p' + Date.now().toString(36) + ri(1e9).toString(36)), name: LS.get('name', ''), av: validAv(LS.get('av', null)) };
 SS.set('pid', ME.pid); LS.set('av', ME.av);
-function bag(){ const b = LS.get('bag', null); if (b === null) { const s = [pick(COMMONS)]; LS.set('bag', s); return s; } return Array.isArray(b) ? b.filter(id => PERKS[id]) : []; }
-bag();
+// your perks this lobby, as the host last told us (perks live on the host, one bag per lobby)
+function bag(){ return (V && V.me && Array.isArray(V.me.bag)) ? V.me.bag.filter(id => PERKS[id]) : []; }
+LS.del('bag'); // older versions kept perks on the phone forever; now they only last for one lobby
 
 /* =====================================================================
    RELAY — backup route when a direct WebRTC link can't be made.
@@ -303,7 +306,7 @@ const impCount = (n, set) => set.imps === 'auto' ? Math.max(1, Math.floor(n / 3)
 function hostStart(mode, saved){
   closeNet();
   if (mode === 'mature') LS.set('adult', true);
-  H.S = saved || { code: genCode(), mode, hostPid: ME.pid, players: {}, order: [], banned: [], settings: { disc: 5, imps: 'auto', dares: true, hostPlays: true, every: 2, startLevel: 1, room: true }, done: 0, round: 0, phase: 'lobby', r: null, created: Date.now() };
+  H.S = saved || { code: genCode(), mode, hostPid: ME.pid, players: {}, order: [], banned: [], settings: { disc: 5, imps: 'auto', dares: true, hostPlays: true, every: 2, startLevel: 1, room: true, hturn: 2 }, done: 0, round: 0, phase: 'lobby', r: null, created: Date.now() };
   H.S.hostPid = ME.pid;
   if (!H.S.players[ME.pid]) addPlayer(ME.pid, ME.name, ME.av, false);
   H.S.players[ME.pid].online = true;
@@ -370,9 +373,16 @@ function hostConn(c){
 function addPlayer(pid, name, av, spec){
   const S = H.S; let nm = cleanName(name) || 'Bean'; const base = nm; let k = 2;
   while (S.order.some(id => S.players[id].name.toLowerCase() === nm.toLowerCase())) nm = (base.slice(0, 11) + ' ' + (k++));
-  S.players[pid] = { pid, name: nm, av: validAv(av), score: 0, online: true, spec: !!spec, waiting: S.phase !== 'lobby' };
+  S.players[pid] = { pid, name: nm, av: validAv(av), score: 0, online: true, spec: !!spec, waiting: S.phase !== 'lobby', bag: spec ? [] : [starterPerk(S.mode)] };
   S.order.push(pid);
 }
+/* perks belong to the lobby: the host keeps each player's bag, and it's gone when the lobby ends */
+const gameOf = mode => mode === 'heads' ? 'heads' : 'sus';
+function starterPerk(mode){ return pick(Object.keys(PERKS).filter(k => PERKS[k].r === 'common' && (PERKS[k].g || 'sus') === gameOf(mode))); }
+function pBag(pid){ const p = H.S && H.S.players[pid]; if (!p) return []; if (!Array.isArray(p.bag)) p.bag = []; return p.bag; }
+const ownsPerk = (pid, id) => pBag(pid).includes(id);
+function takePerk(pid, id){ const b = pBag(pid), i = b.indexOf(id); if (i >= 0) b.splice(i, 1); }
+function givePerk(pid, id){ const b = pBag(pid); if (!id || b.length >= BAG_MAX) return false; b.push(id); return true; }
 function migratePid(oldId, newId){
   H.S = JSON.parse(JSON.stringify(H.S).split(JSON.stringify(oldId)).join(JSON.stringify(newId)));
   H.S.players[newId].pid = newId;
@@ -385,7 +395,8 @@ function removePlayer(pid, ban){
   const name = S.players[pid].name;
   delete S.players[pid]; S.order = S.order.filter(id => id !== pid);
   const r = S.r;
-  if (r && r.players.includes(pid)) {
+  if (r && r.kind === 'heads') { if (r.players.includes(pid) || r.order.includes(pid)) hdRemove(pid); }
+  else if (r && r.players.includes(pid)) {
     r.players = r.players.filter(id => id !== pid);
     delete r.answers[pid]; delete r.votes[pid]; delete r.ready[pid]; if (r.seen) delete r.seen[pid];
     for (const k in r.votes) r.votes[k] = r.votes[k].filter(t => t !== pid);
@@ -403,6 +414,7 @@ function removePlayer(pid, ban){
 }
 function checkProgress(){
   const S = H.S, r = S && S.r; if (!r) return;
+  if (r.kind === 'heads') return hdProgress();
   const on = r.players.filter(id => S.players[id] && S.players[id].online);
   if (S.phase === 'answer' && r.players.every(id => id in r.answers)) toDiscuss();
   else if (S.phase === 'peek' && on.length && on.every(id => r.seen[id])) beginDiscuss();
@@ -438,13 +450,13 @@ function hostRecv(pid, d){
     case 'perk': usePerk(pid, d); return;
     /* admin only — only the host's own device can send these */
     case 'start': if (admin && S.phase === 'lobby') startRound(); break;
-    case 'next': if (admin && S.phase === 'reveal') startRound(); break;
+    case 'next': if (admin && (S.phase === 'reveal' || S.phase === 'hres')) startRound(); break;
     case 'tolobby': if (admin) { S.phase = 'lobby'; S.r = null; for (const id of S.order) S.players[id].waiting = false; } break;
-    case 'skip': if (admin) { if (S.phase === 'answer') toDiscuss(); else if (S.phase === 'peek') beginDiscuss(); else if (S.phase === 'discuss') toVote(); else if (S.phase === 'vote') toReveal(); } break;
+    case 'skip': if (admin) { if (r && r.kind === 'heads') hdSkip(); else if (S.phase === 'answer') toDiscuss(); else if (S.phase === 'peek') beginDiscuss(); else if (S.phase === 'discuss') toVote(); else if (S.phase === 'vote') toReveal(); } break;
     case 'kick': if (admin) removePlayer(String(d.pid), true); return;
     case 'settings': if (admin && S.phase === 'lobby') applySettings(d.s); break;
     case 'endlobby': if (admin) endLobby(); return;
-    default: return;
+    default: if (S.mode === 'heads' && hdRecv(pid, d)) break; return;
   }
   queueBroadcast();
 }
@@ -453,6 +465,7 @@ function applySettings(s){
   if ([2,3,4,5,6,7,8].includes(+s.disc)) st.disc = +s.disc;
   if (s.imps === 'auto' || [1,2,3,4].includes(+s.imps)) st.imps = s.imps === 'auto' ? 'auto' : +s.imps;
   if ([1,2,3].includes(+s.every)) st.every = +s.every;
+  if ([1,2,3,4,5].includes(+s.hturn)) st.hturn = +s.hturn;
   if ('dares' in s) st.dares = !!s.dares;
   if ('hostPlays' in s) st.hostPlays = !!s.hostPlays;
   if ('room' in s) st.room = !!s.room;
@@ -469,6 +482,7 @@ function pickQuestion(mode, level){
 }
 function startRound(){
   const S = H.S;
+  if (S.mode === 'heads') return hdStart();
   for (const id of S.order) S.players[id].waiting = false;
   const parts = S.order.filter(id => { const q = S.players[id]; return q.online && !q.spec && !(id === S.hostPid && !S.settings.hostPlays); });
   if (parts.length < 3) { fxTo(S.hostPid, { kind: 'toast', msg: 'You need at least 3 beans online to play 🫘' }); queueBroadcast(); return false; }
@@ -506,10 +520,10 @@ function toVote(){
   r.voteEnds = Date.now() + (r.level >= 4 ? 45 : 60) * 1000;
   S.phase = 'vote'; queueBroadcast();
 }
-function rollPerk(adv){
+function rollPerk(adv, game){
   let x = rnd(); if (adv) x = Math.max(x, rnd());
   const tier = x < .62 ? 'common' : x < .89 ? 'rare' : x < .98 ? 'epic' : 'legendary';
-  return pick(Object.keys(PERKS).filter(k => PERKS[k].r === tier));
+  return pick(Object.keys(PERKS).filter(k => PERKS[k].r === tier && (PERKS[k].g || 'sus') === (game || 'sus')));
 }
 function toReveal(){
   const S = H.S, r = S.r; if (!r || S.phase !== 'vote') return;
@@ -560,6 +574,7 @@ function toReveal(){
     r.stars[id] = gain; p.stars = (p.stars || 0) + gain;
     if (p.stars >= 3) { p.stars -= 3; r.drops[id] = rollPerk(isImp || r.level >= 4); }
     else if (gain && rnd() < .1) r.drops[id] = rollPerk(false);
+    if (r.drops[id] && !givePerk(id, r.drops[id])) delete r.drops[id];
   }
   const innocents = shuffle(crew).sort((a, b) => tally[a] - tally[b]);
   const keep = crew.length >= 3 && rnd() < .4 ? 2 : 1;
@@ -582,10 +597,13 @@ function keyWords(other, mine, n){
 }
 function usePerk(pid, d){
   const S = H.S, r = S.r, id = String(d.id), P = PERKS[id];
+  if (S.mode === 'heads') return hdPerk(pid, d);
   const no = msg => fxTo(pid, { kind: 'perkno', id, msg });
   if (!P || !r || !r.players.includes(pid)) return no("You can only use perks during a round you're playing in.");
+  if (P.g === 'heads') return no(`${P.e} ${P.n} only works in Bean Heads rounds.`);
   if (!P.ph.includes(S.phase)) return no(`${P.e} ${P.n} can't be used right now.`);
   if (r.perks[pid]) return no('Only one perk per round! 🙅');
+  if (!ownsPerk(pid, id)) return no("You don't have that perk in this lobby.");
   const name = S.players[pid].name, isImp = r.imps.includes(pid);
   const other = isImp ? r.crewQ : r.impQ, mine = isImp ? r.impQ : r.crewQ;
   let pub = null, priv = null;
@@ -624,7 +642,7 @@ function usePerk(pid, d){
     }
     default: return no('Unknown perk.');
   }
-  r.perks[pid] = id;
+  r.perks[pid] = id; takePerk(pid, id);
   fxTo(pid, { kind: 'perkok', id, msg: priv });
   if (pub) fxAll({ kind: 'toast', msg: pub, big: true, sound: 'boing' });
   else fxAll({ kind: 'toast', msg: '👀 Someone just used a sneaky perk…' });
@@ -643,7 +661,8 @@ function endLobby(){
 }
 function hostTick(){
   const S = H.S; if (!S) return; const now = Date.now(), r = S.r;
-  if (r) {
+  if (r && r.kind === 'heads') hdTick(now);
+  else if (r) {
     if (S.phase === 'answer' && now > r.ansEnds) toDiscuss();
     else if (S.phase === 'peek' && now > r.peekEnds) beginDiscuss();
     else if (S.phase === 'discuss' && now > r.discEnds) toVote();
@@ -679,10 +698,10 @@ function fxAll(fx){ if (H.S) for (const pid of H.S.order) fxTo(pid, fx); }
 /* What each player is allowed to see. The admin gets exactly the same view as everyone else. */
 function viewFor(pid){
   const S = H.S, r = S.r, ph = S.phase, me = S.players[pid] || {};
-  const inR = !!(r && r.players.includes(pid)), isImp = inR && r.imps.includes(pid);
+  const inR = !!(r && r.players.includes(pid)), isImp = inR && (r.imps || []).includes(pid);
   const v = {
     code: S.code, mode: S.mode, phase: ph, round: S.round, nextLevel: nextLevel(S),
-    level: (r && ph !== 'lobby' && ph !== 'reveal') ? r.level : nextLevel(S),
+    level: (r && ph !== 'lobby' && ph !== 'reveal' && ph !== 'hres') ? r.level : nextLevel(S),
     set: S.settings, hostPid: S.hostPid, isHost: pid === S.hostPid,
     players: S.order.map(id => {
       const q = S.players[id];
@@ -693,9 +712,10 @@ function viewFor(pid){
       if (r && ph === 'vote') o.voted = !!r.votes[id];
       return o;
     }),
-    me: { pid, inR, spec: !!me.spec, wait: !!me.waiting, stars: me.stars || 0 }
+    me: { pid, inR, spec: !!me.spec, wait: !!me.waiting, stars: me.stars || 0, bag: Array.isArray(me.bag) ? me.bag.slice() : [] }
   };
-  if (r && ph !== 'lobby') {
+  if (r && ph !== 'lobby' && r.kind === 'heads') hdView(v, pid);
+  else if (r && ph !== 'lobby') {
     const R = v.r = { n: r.n, level: r.level, type: r.type, impN: r.impN, twist: r.twist, order: [], spk: -1, room: !!r.room };
     if (inR) v.me.perk = r.perks[pid] || null;
     if (ph === 'answer') {
@@ -864,12 +884,12 @@ function onFx(d){
     case 'toast': toast(d.msg, d.big); if (d.sound) sfx(d.sound); break;
     case 'react': floatReact(d.e, d.pid); break;
     case 'perkok': {
-      const b = bag(); const i = b.indexOf(d.id); if (i >= 0) { b.splice(i, 1); LS.set('bag', b); }
       UI.pendingPerk = null; const P0 = PERKS[d.id]; sfx('loot'); renderDock();
       modal(`<div class="big-emoji">${P0.e}</div><h2>${P0.n} used!</h2>${d.msg ? `<p class="lbl">🤫 only you can see this</p><p style="font-size:18px">${d.msg}</p>` : '<p>Everyone saw that. 😏</p>'}<button class="btn pink full" data-close style="margin-top:10px">Nice</button>`);
       break;
     }
     case 'perkno': UI.pendingPerk = null; toast(d.msg); sfx('buzz'); break;
+    case 'sfx': sfx(d.s); break;
   }
 }
 function onView(v, now){
@@ -890,6 +910,7 @@ function onView(v, now){
     if (v.phase === 'discuss' && v.r.room) { sfx('boing'); vib([120, 60, 120]); }
     if (v.phase === 'lobby' && prev && prev.phase !== 'lobby') closeSheet();
   }
+  if (v.mode === 'heads') hdOnView(prev, v);
   render();
 }
 
@@ -899,10 +920,11 @@ function onView(v, now){
 function setMode(m){
   if (document.body.dataset.mode === m) return;
   document.body.dataset.mode = m;
-  document.body.classList.toggle('mature', m === 'mature'); document.body.classList.toggle('family', m !== 'mature');
-  document.title = m === 'mature' ? 'Suspicious Beans: After Dark 🌶️' : 'Suspicious Beans 🫘';
-  const tc = $('meta[name=theme-color]'); if (tc) tc.content = m === 'mature' ? '#2e0a26' : '#ff5fa2';
-  const items = m === 'mature' ? ['🌶️','💋','🔥','🍒','🍑','😈','🥂','💦'] : null;
+  document.body.classList.toggle('mature', m === 'mature'); document.body.classList.toggle('family', m !== 'mature'); document.body.classList.toggle('heads', m === 'heads');
+  document.title = m === 'mature' ? 'Suspicious Beans: After Dark 🌶️' : m === 'heads' ? 'Bean Heads 🧠' : 'Suspicious Beans 🫘';
+  if (m === 'heads' && typeof hdFonts === 'function') hdFonts();
+  const tc = $('meta[name=theme-color]'); if (tc) tc.content = THEME_COL[m] || THEME_COL.family;
+  const items = m === 'mature' ? ['🌶️','💋','🔥','🍒','🍑','😈','🥂','💦'] : m === 'heads' ? ['🧠','❓','🤔','🎭','⭐','🎮','🎬','📚'] : null;
   let h = '';
   for (let i = 0; i < 14; i++) h += `<span style="left:${ri(96)}%;animation-duration:${16 + ri(16)}s;animation-delay:-${ri(30)}s;font-size:${30 + ri(28)}px">${items ? pick(items) : beanSVG(randAv())}</span>`;
   $('#bg').innerHTML = h;
@@ -913,7 +935,7 @@ function logoHTML(){
   return `<span class="w w1">${wob('SUSPICIOUS')}</span><span class="w w2">${wob('BEANS')}</span>`;
 }
 function render(){
-  document.body.classList.toggle('showmode', !!(inRoom() && V && V.phase === 'discuss' && V.r && V.r.room && V.me && V.me.inR));
+  document.body.classList.toggle('showmode', !!(inRoom() && V && ((V.phase === 'discuss' && V.r && V.r.room && V.me && V.me.inR) || (V.mode === 'heads' && hdFore()))));
   if (!inRoom()) { if (lastKey !== 'home') renderHome(); renderTop(); renderDock(); return; }
   if (!V) { renderConnecting(); renderTop(); renderDock(); return; }
   if (V.mode === 'mature' && !H.S && !LS.get('adult', false)) { renderGate(); renderTop(); renderDock(); return; }
@@ -921,14 +943,15 @@ function render(){
   if (key !== lastKey) {
     lastKey = key;
     if (V.phase !== 'reveal' && UI.anim) { UI.anim.cancel(); UI.anim = null; }
-    ({ lobby: drawLobby, answer: drawAnswer, peek: drawPeek, discuss: drawDiscuss, vote: drawVote, reveal: drawReveal })[V.phase]();
+    ({ lobby: drawLobby, answer: drawAnswer, peek: drawPeek, discuss: drawDiscuss, vote: drawVote, reveal: drawReveal, hclue: drawHClue, hplay: drawHPlay, hres: drawHRes })[V.phase]();
   }
-  ({ lobby: patchLobby, answer: patchAnswer, peek: patchPeek, discuss: patchDiscuss, vote: patchVote, reveal: () => {} })[V.phase]();
+  ({ lobby: patchLobby, answer: patchAnswer, peek: patchPeek, discuss: patchDiscuss, vote: patchVote, reveal: () => {}, hclue: patchHClue, hplay: patchHPlay, hres: () => {} })[V.phase]();
   if (V.r && V.r.ends) $$('[data-ends]').forEach(el => { el.dataset.ends = V.r.ends; });
   renderTop(); renderDock();
 }
 function screenKey(){
   const v = V, base = `${v.phase}|${v.round}|${v.me.inR}|${v.isHost}|${v.code}|${v.mode}`;
+  if (v.r && v.r.kind === 'heads') return hdScreenKey(base);
   if (v.phase === 'answer') return base + '|' + (v.me.ans != null);
   if (v.phase === 'vote') return base + '|' + !!v.me.vote;
   if (v.phase === 'peek') return base + '|' + !!v.me.seen;
@@ -942,7 +965,7 @@ function renderTop(){
   else if (bar) bar.remove();
   if (!inRoom() || !V) { t.innerHTML = ''; return; }
   const L = V.level;
-  t.innerHTML = `<div class="brand">${V.mode === 'mature' ? '🌶️ After Dark' : '🫘 Suspicious Beans'}</div><span class="chip">🔑 ${esc(V.code)}</span><span class="chip">LVL ${L} ${lvlEmoji(L)}</span><span class="chip" title="connection"><span class="dot ${NET === 'ok' ? '' : 'warn'}"></span></span>`;
+  t.innerHTML = `<div class="brand">${V.mode === 'mature' ? '🌶️ After Dark' : V.mode === 'heads' ? '🧠 Bean Heads' : '🫘 Suspicious Beans'}</div><span class="chip">🔑 ${esc(V.code)}</span><span class="chip">LVL ${L} ${lvlEmoji(L)}</span><span class="chip" title="connection"><span class="dot ${NET === 'ok' ? '' : 'warn'}"></span></span>`;
 }
 
 /* ---------- home ---------- */
@@ -973,7 +996,7 @@ function renderHome(){
   </div>
   <div class="row">
     <button class="btn grow purple" id="hostBtn">👑 Host</button>
-    <button class="btn grow white" id="bagBtn">🎒 Perks (${bag().length})</button>
+    <button class="btn grow white" id="bagBtn">🎒 Perks</button>
     <button class="btn grow white" id="howBtn">❓ How to play</button>
   </div>
   <p class="center small muted" style="margin-top:18px">Rounds played ${st.g} · won ${st.w} · imposter ${st.i}× · <a href="#" id="sndT">${LS.get('sound', true) ? '🔊 sound on' : '🔇 sound off'}</a></p>`;
@@ -1006,6 +1029,7 @@ function hostLogin(){
     if (!mode) { el.classList.remove('shakeX'); void el.offsetWidth; el.classList.add('shakeX'); sfx('buzz'); toast('Wrong password 🙅'); return; }
     closeModal(); sfx('fanfare'); hostStart(mode);
     if (mode === 'mature') setTimeout(() => toast('🌶️ After Dark mode — 18+ questions unlocked', true), 300);
+    if (mode === 'heads') setTimeout(() => toast('🧠 Bean Heads — guess who you are!', true), 300);
   };
   $('#pwGo').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
   $('#pw').focus();
@@ -1029,11 +1053,12 @@ function drawLobby(){
   UI.seenPl = new Set();
   $('#app').innerHTML = `
   <div class="card center">
+    ${V.mode === 'heads' ? '<div class="hlogo"><span>BEAN HEADS</span><small>★ WHO AM I? ★</small></div>' : ''}
     ${host ? `<div class="lbl">Room password — tell your beans!</div><div class="roomcode">${esc(V.code)}</div>
       <div id="qr"></div><div class="small muted">Scan to join, or open this site and type the password</div>
       <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm blue" id="share">📤 Share invite</button><button class="btn sm white" id="copy">📋 Copy link</button></div>`
     : V.me.spec ? `<div class="big-emoji">📺</div><h2>TV mode</h2><p class="muted">This screen shows the big moments. Join on your phones with:</p><div class="roomcode">${esc(V.code)}</div><div id="qr"></div>`
-    : `<h2>You're in! 🎉</h2><p class="muted">Waiting for the host to start… warm up those lying muscles.</p>`}
+    : `<h2>You're in! 🎉</h2><p class="muted">Waiting for the host to start… ${V.mode === 'heads' ? 'get your thinking cap on 🧠' : 'warm up those lying muscles.'}</p>`}
     ${V.mode === 'mature' ? '<div><span class="adult">18+ AFTER DARK</span></div>' : ''}
     <div class="lvlbadge" id="lvlNext"></div>
   </div>
@@ -1050,12 +1075,14 @@ function drawLobby(){
     $('#copy').onclick = () => copyText(url);
     $('#startBtn').onclick = () => { sfx('pop'); send({ t: 'start' }); };
     $('#endBtn').onclick = confirmEnd;
-    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: $('#sDisc').value, imps: $('#sImps').value, lvl: $('#sLvl').value, every: $('#sEvery').value, dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
+    const val = id => $(id) ? $(id).value : undefined;
+    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: val('#sDisc'), imps: val('#sImps'), hturn: val('#sTurn'), lvl: val('#sLvl'), every: val('#sEvery'), dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
     $$('#settings select, #settings input').forEach(el => el.onchange = () => sendSet());
     $$('#sRoom button').forEach(b => b.onclick = () => { sendSet({ room: b.dataset.v === '1' }); sfx('click'); });
   } else $('#leaveBtn').onclick = async () => { if (await ask('Leave the lobby?', 'You can rejoin with the room password.', '🚪 Leave', 'Stay')) { send({ t: 'leave' }); setTimeout(() => { leaveRoom(); render(); }, 300); } };
 }
 function settingsHTML(){
+  if (V.mode === 'heads') return hdSettingsHTML();
   const s = V.set;
   return `<div class="card" id="settings"><h3>⚙️ Game settings</h3>
   <div class="lbl">Where are you playing?</div>
@@ -1072,20 +1099,22 @@ function settingsHTML(){
   </div>`;
 }
 function patchLobby(){
-  const ps = V.players, playing = ps.filter(p => !p.spec);
-  $('#pcount').textContent = `(${playing.length}${playing.length < 3 ? ' — need 3+' : ''})`;
+  const ps = V.players, playing = ps.filter(p => !p.spec), heads = V.mode === 'heads', need = heads ? 2 : 3;
+  $('#pcount').textContent = `(${playing.length}${playing.length < need ? ` — need ${need}+` : ''})`;
   $('#plist').innerHTML = ps.map(p => plHTML(p, { kick: V.isHost && p.pid !== V.hostPid })).join('');
   bindKicks('#plist');
   $('#lvlNext').innerHTML = `Next round: <b>LEVEL ${V.level}</b> · ${lvlName(V.level)} ${lvlEmoji(V.level)}`;
   if ($('#score')) $('#score').innerHTML = scoreHTML();
   if (V.isHost) {
-    $('#sImps').value = String(V.set.imps); $('#sLvl').value = String(V.level);
+    if ($('#sImps')) $('#sImps').value = String(V.set.imps); $('#sLvl').value = String(V.level);
     const n = playing.filter(p => p.on && (p.pid !== V.hostPid || V.set.hostPlays)).length;
-    $('#startBtn').disabled = n < 3;
+    $('#startBtn').disabled = n < need;
     const k = impCount(n, V.set);
     $$('#sRoom button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === !!V.set.room));
-    $('#roomHint').textContent = V.set.room ? 'Answers stay on each phone. After the real question flashes up, everyone turns their screen around to show their answer.' : 'Answers show up on everyone’s screen. Best when you’re in different places, e.g. on a video call.';
-    $('#startHint').textContent = n < 3 ? `Waiting for at least 3 players (${n} right now)` : `${n} players · ${k} imposter${k > 1 ? 's' : ''} · ${V.set.disc} min to argue`;
+    $('#roomHint').textContent = heads ? HD_ROOM_HINT[V.set.room ? 1 : 0] : V.set.room ? 'Answers stay on each phone. After the real question flashes up, everyone turns their screen around to show their answer.' : 'Answers show up on everyone’s screen. Best when you’re in different places, e.g. on a video call.';
+    $('#startHint').textContent = n < need ? `Waiting for at least ${need} players (${n} right now)` : heads ? `${n} players · ${V.set.hturn || 2} min max per turn` : `${n} players · ${k} imposter${k > 1 ? 's' : ''} · ${V.set.disc} min to argue`;
+  } else if ($('#rules') && heads) {
+    $('#rules').innerHTML = `${V.set.room ? '🛋️ <b>Same room</b> — phones on foreheads' : '🌍 <b>Online</b>'} · ⏱ <b>${V.set.hturn || 2} min</b> max per turn · dares <b>${V.set.dares ? 'on' : 'off'}</b> · level up every <b>${V.set.every}</b> round${V.set.every > 1 ? 's' : ''}`;
   } else if ($('#rules')) {
     $('#rules').innerHTML = `${V.set.room ? '🛋️ <b>Same room</b>' : '🌍 <b>Online</b>'} · ⚙️ <b>${V.set.disc} min</b> discussion · imposters: <b>${V.set.imps === 'auto' ? 'auto' : V.set.imps}</b> · dares <b>${V.set.dares ? 'on' : 'off'}</b> · level up every <b>${V.set.every}</b> round${V.set.every > 1 ? 's' : ''}`;
   }
@@ -1113,7 +1142,7 @@ function makeQR(url){
   try { new QRCode(el, { text: url, width: 140, height: 140, colorDark: '#2b1d3a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch (e) { el.style.display = 'none'; }
 }
 function shareInvite(url){
-  const text = `Join my Suspicious Beans game! Room password: ${V.code}`;
+  const text = `Join my ${V.mode === 'heads' ? 'Bean Heads' : 'Suspicious Beans'} game! Room password: ${V.code}`;
   if (navigator.share) navigator.share({ title: 'Suspicious Beans', text, url }).catch(() => {}); else copyText(url);
 }
 function copyText(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Link copied!')).catch(() => toast(t)); }
@@ -1324,7 +1353,7 @@ function afterHTML(){
   return h;
 }
 function starHTML(after){
-  const n = V.me.stars || 0, g = V.me.starGain || 0, amImp = V.r && V.r.rv && V.r.rv.imps.includes(ME.pid);
+  const n = V.me.stars || 0, g = V.me.starGain || 0, amImp = !!(V.r && V.r.rv && (V.r.rv.imps || []).includes(ME.pid));
   const meter = '⭐'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n));
   let line = `${3 - n} more ⭐ until a guaranteed loot box`;
   if (after) line = (g ? `+${g} ⭐ for ${amImp ? 'escaping' : 'a correct vote'}! ` : 'No stars this round. ') + (V.me.drop ? 'You found loot! 🎁' : line);
@@ -1339,7 +1368,7 @@ function bindAfter(){
     b.classList.add('open'); sfx('drum');
     setTimeout(() => {
       const id = V.me.drop, p = PERKS[id], rr = RAR[p.r];
-      $('#lootCard').innerHTML = `<div class="lbl">You got</div><div class="perkcard ${p.r} reveal-in" style="max-width:260px;margin:8px auto"><div class="pe">${p.e}</div><div class="pn">${p.n}</div><span class="rar" style="background:${rr.c}">${rr.l}</span><div class="pd">${p.d}</div></div><p class="small muted">Saved to your 🎒 for future games.${bag().length >= BAG_MAX ? ' (Bag full — use some perks!)' : ''}</p>`;
+      $('#lootCard').innerHTML = `<div class="lbl">You got</div><div class="perkcard ${p.r} reveal-in" style="max-width:260px;margin:8px auto"><div class="pe">${p.e}</div><div class="pn">${p.n}</div><span class="rar" style="background:${rr.c}">${rr.l}</span><div class="pd">${p.d}</div></div><p class="small muted">Added to your 🎒. Use it in any round of this lobby. Perks vanish when the lobby ends.</p>`;
       sfx('loot'); if (p.r === 'epic' || p.r === 'legendary') { confetti(220); sfx('fanfare'); } else confetti(60);
     }, 1300);
   };
@@ -1425,7 +1454,6 @@ function verdict(live){
 function claimDrop(){
   const k = V.code + ':' + V.round; if (UI.claimed.includes(k)) return;
   UI.claimed.push(k); LS.set('claimed', UI.claimed.slice(-200));
-  if (V.me.drop) { const b = bag(); if (b.length < BAG_MAX) { b.push(V.me.drop); LS.set('bag', b); } }
   if (V.me.inR) {
     const rv = V.r.rv, st = LS.get('stats', { g: 0, w: 0, i: 0 }), amImp = rv.imps.includes(ME.pid);
     st.g++; if (amImp) st.i++;
@@ -1442,7 +1470,7 @@ function renderDock(){
   const ph = V.phase; let h = '';
   if (V.isHost && ph !== 'lobby') h += `<button class="btn sm purple" id="dAdmin">👑</button>`;
   if (!V.me.spec && !document.body.classList.contains('showmode')) h += `<button class="btn sm white" id="dBag">🎒 ${bag().length}</button>`;
-  if ((ph === 'vote' || ph === 'reveal' || (ph === 'discuss' && !(V.r && V.r.room))) && !V.me.spec) h += REACTS[V.mode].map(e => `<button class="rx" data-e="${e}">${e}</button>`).join('');
+  if ((ph === 'vote' || ph === 'reveal' || ph === 'hres' || ((ph === 'discuss' || ph === 'hplay') && !(V.r && V.r.room))) && !V.me.spec) h += REACTS[V.mode].map(e => `<button class="rx" data-e="${e}">${e}</button>`).join('');
   if (!h) { d.innerHTML = ''; return; }
   d.innerHTML = `<div class="in">${h}</div>`;
   if ($('#dBag')) $('#dBag').onclick = () => bagSheet();
@@ -1473,7 +1501,7 @@ function floatReact(e, pid){
   $('#floaters').appendChild(el); setTimeout(() => el.remove(), 2700);
 }
 function adminSheet(){
-  const skip = { answer: '⏭ Stop waiting — show the answers now', peek: '⏭ Hide the question — start the debate now', discuss: '⏭ End the discussion — start voting', vote: '⏭ Close the vote — reveal now' }[V.phase];
+  const skip = { answer: '⏭ Stop waiting — show the answers now', peek: '⏭ Hide the question — start the debate now', discuss: '⏭ End the discussion — start voting', vote: '⏭ Close the vote — reveal now', hclue: '⏭ Stop waiting — start the turns now', hplay: '⏭ Skip this player’s turn' }[V.phase];
   sheet(`<h2>👑 Host controls</h2><p class="small muted">You're playing too, so nothing here shows you secret info.</p>
     ${skip ? `<button class="btn full blue" id="aSkip" style="margin-top:8px">${skip}</button>` : ''}
     <h3 style="margin-top:16px">Beans</h3>
@@ -1488,15 +1516,16 @@ function adminSheet(){
 function bagSheet(){
   const b = bag(), counts = {}; b.forEach(id => counts[id] = (counts[id] || 0) + 1);
   const ids = Object.keys(PERKS).filter(id => counts[id]);
-  const canUse = id => V && V.me && V.me.inR && V.r && !V.me.perk && !UI.pendingPerk && PERKS[id].ph.includes(V.phase);
+  const canUse = id => V && V.me && V.me.inR && V.r && !V.me.perk && !UI.pendingPerk && PERKS[id].ph.includes(V.phase) && (PERKS[id].g || 'sus') === (V.mode === 'heads' ? 'heads' : 'sus');
   let note = '';
-  if (V && V.me && V.me.inR && V.me.perk) note = `<p class="small">✅ You used ${PERKS[V.me.perk].e} ${PERKS[V.me.perk].n} this round. One perk per round!</p>`;
+  if (!inRoom() || !V) note = `<p class="small">🎒 Perks only exist inside a lobby. Join or host one and you start with 1 free perk; win rounds to earn more. When the lobby ends, they’re gone.</p>`;
+  else if (V.me && V.me.inR && V.me.perk) note = `<p class="small">✅ You used ${PERKS[V.me.perk].e} ${PERKS[V.me.perk].n} this round. One perk per round!</p>`;
   else if (!V || !V.r) note = `<p class="small muted">Perks can be used during a round. Each one says when.</p>`;
-  sheet(`<h2>🎒 Your perks</h2><p class="small muted">Small sneaky advantages. One per round. Saved on this device.</p>${note}
-    ${ids.length ? `<div class="perkgrid">${ids.map(id => { const p = PERKS[id], rr = RAR[p.r]; return `<div class="perkcard ${p.r}"><span class="cnt">${counts[id]}</span><div class="pe">${p.e}</div><div class="pn">${p.n}</div><span class="rar" style="background:${rr.c}">${rr.l}</span><div class="pd">${p.d}<br><i>When: ${p.ph.map(x => ({ answer: 'answering', discuss: 'discussion', vote: 'voting' })[x]).join(' / ')}</i></div>${canUse(id) ? `<button class="btn sm pink" data-use="${id}">Use it</button>` : ''}</div>`; }).join('')}</div>`
+  sheet(`<h2>🎒 Your perks</h2><p class="small muted">Small sneaky advantages. One per round. They only last for this lobby.</p>${note}
+    ${ids.length ? `<div class="perkgrid">${ids.map(id => { const p = PERKS[id], rr = RAR[p.r]; return `<div class="perkcard ${p.r}"><span class="cnt">${counts[id]}</span><div class="pe">${p.e}</div><div class="pn">${p.n}</div><span class="rar" style="background:${rr.c}">${rr.l}</span><div class="pd">${p.d}<br><i>${p.g === 'heads' ? 'For 🧠 Bean Heads, before your turn ends' : 'When: ' + p.ph.map(x => ({ answer: 'answering', discuss: 'discussion', vote: 'voting' })[x]).join(' / ')}</i></div>${canUse(id) ? `<button class="btn sm pink" data-use="${id}">Use it</button>` : ''}</div>`; }).join('')}</div>`
       : `<div class="center" style="padding:20px"><div class="big-emoji">🕸️</div><p>Empty! Win rounds to find loot.</p></div>`}
     <h3 style="margin-top:18px">How to get more</h3>
-    <p class="small">Win rounds to fill your ⭐ loot meter: a correct vote = 1 star, escaping as the imposter = 2 stars. <b>3 stars = a guaranteed loot box.</b> Every win also has a small chance of a surprise bonus drop. Imposter boxes and Level 4+ boxes roll luckier.</p>${V && V.me && !V.me.spec && inRoom() ? `<div class="center">${starHTML(false)}</div>` : ''}
+    <p class="small">Win rounds to fill your ⭐ loot meter: a correct vote = 1 star, escaping as the imposter = 2 stars. <b>3 stars = a guaranteed loot box.</b> Every win also has a small chance of a surprise bonus drop. Imposter boxes and Level 4+ boxes roll luckier. In 🧠 Bean Heads, winning a round = 1 star.</p>${V && V.me && !V.me.spec && inRoom() ? `<div class="center">${starHTML(false)}</div>` : ''}
     <div class="odds">${Object.values(RAR).map(r => `<div style="border-color:${r.c}"><b style="color:${r.c}">${r.l}</b><br>${r.p}%</div>`).join('')}</div>
     ${V && !V.isHost && inRoom() ? `<button class="btn full white" id="bagLeave" style="margin-top:18px">🚪 Leave this lobby</button>` : ''}`);
   $$('[data-use]').forEach(btn => btn.onclick = () => usePerkUI(btn.dataset.use));
@@ -1541,7 +1570,7 @@ function howSheet(){
     <li><b class="n">5</b><div>🎤 Everyone takes a turn explaining WHY they put their answer, crew and imposters alike. Imposters: make yours sound like it fits.</div></li>
     <li><b class="n">6</b><div>🗳️ Vote for who you think got the different question. Imposters vote too.</div></li>
     <li><b class="n">7</b><div>💣 The reveal: vote count first, then the fuse lineup. Innocent beans fizzle out… imposters go BOOM.</div></li>
-    <li><b class="n">8</b><div>⭐ Win rounds to fill your loot meter. 3 stars = a loot box with a perk you keep for future games. Legendary ones are super rare.</div></li>
+    <li><b class="n">8</b><div>⭐ Win rounds to fill your loot meter. 3 stars = a loot box with a perk you can use for the rest of that lobby (perks vanish when the lobby ends). Legendary ones are super rare.</div></li>
     <li><b class="n">🛋️</b><div><b>Same room mode:</b> answers aren’t shown on the site. After everyone locks in, the real question flashes up on your phone for a few seconds (imposters find out here), then it vanishes and your phone shows just your answer, huge. Turn your screen around and debate until the timer runs out.</div></li>
     <li><b class="n">9</b><div>📈 Every couple of rounds the level goes up: the two questions get closer and sneakier, timers get shorter, and twists appear.</div></li></ol>
     <div class="card small"><b>How many imposters?</b> 3–5 beans → 1 · 6–8 → 2 · 9–11 → 3 · 12+ → 4 (the host can change it).<br><br>
@@ -1556,6 +1585,7 @@ function ticker(){
     const s = Math.ceil((V.r.ends - now) / 1000);
     if (s <= 5 && s > 0 && s !== UI.lastTick) { UI.lastTick = s; sfx('tick'); }
   }
+  if (typeof hdTicker === 'function') hdTicker(now);
 }
 let WL = null;
 async function wake(){ try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !WL) { WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => WL = null); } } catch (e) {} }
@@ -1572,4 +1602,4 @@ function boot(){
   else render();
   setInterval(ticker, 250);
 }
-boot();
+document.addEventListener('DOMContentLoaded', boot);
