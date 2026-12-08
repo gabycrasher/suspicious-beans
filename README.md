@@ -22,15 +22,15 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 
 ## 🧠 Bean Heads
 A "who am I?" game with its own TV game-show look, unlocked by its own admin password.
-- Everyone gets a secret character from games, movies, TV, books, comics, anime and legends. Characters come in pairs (or one trio when the count is odd) from different franchises that share a true fact, and that fact is the clue: "Both your characters have fur."
+- Everyone gets a pictured identity from games, movies, cartoons, books, comics, anime, or famous real people. Identities come in pairs (or one trio when the count is odd) and share a true fact as their clue: "Both your characters have fur."
 - Players take turns. Your stopwatch only runs on your turn, up to a limit the host sets (1–5 minutes). The fastest correct guess wins the round.
 - **Same room:** after reading the clue, tap Ready and put your phone on your forehead, screen facing out. Your phone shows your character, whose turn it is, and the stopwatch. On your turn, ask yes/no questions out loud. When you've said it, tap "I got it": the clock stops, you see your character, and you tap Finish (or "I was wrong").
 - **Online:** you see everyone's character except your own. On your turn, type yes/no questions (the others tap Yes, No or Sort of) and type your guess. Small typos are accepted. A correct guess stops the clock; a wrong one adds 10 seconds.
-- Loot stays rare: only the round winner earns a ⭐ (3 ⭐ = a loot box), plus a 10% surprise drop. Bean Heads perks include First Letter, Name Counter, Where From?, Head Start, Big Rewind, Bonus Clue and Time Warp.
-- Characters show as an emoji + name card unless they have a picture. Pictures can come from two places:
+- Loot stays rare: Bean Heads players start without a perk. Only the round winner earns a ⭐ (3 ⭐ = a loot box), plus a 10% surprise drop. Bean Heads perks include First Letter, Name Counter, Where From?, Head Start, Big Rewind, Bonus Clue and Time Warp.
+- Every dealt identity has a real picture. The site includes 154 local pictures, with their Pinterest image sources listed in `pics/sources.json`. Pictures can also come from two places:
   - **🖼️ Picture pack** (button in a Bean Heads lobby): the host picks pictures on their own phone, one at a time or lots at once (files named after the character are matched automatically). They're shrunk, saved only in that phone's browser, and sent over the game link only to players in the lobby, and only to those allowed to see that character (never your own character in Online mode). Nothing is uploaded to the site.
   - **`pics/` folder** in this repo: image files named after a character are picked up automatically. Anything here is public; see `pics/README.md`.
-  - The host can turn on **Only deal characters that have a picture**.
+  - Bean Heads always deals identities with pictures. If there are too few pictured identities to make clue pairs, the host sees a clear message instead of a name-only card.
 
 ## Files
 - `index.html`: layout and styles
@@ -40,4 +40,4 @@ A "who am I?" game with its own TV game-show look, unlocked by its own admin pas
 - `heads.js`: the Bean Heads game (host logic, screens, picture pack)
 - `pics/`: optional public character pictures for Bean Heads (see `pics/README.md`)
 
-All bean art, sounds and questions are original. Characters belong to their owners; the repo ships only names and emoji, and any pictures are added by whoever runs the game.
+All bean art, sounds and questions are original. Character art and photographs in `pics/` came from Pinterest and belong to their respective owners; their source image links are recorded in `pics/sources.json`.

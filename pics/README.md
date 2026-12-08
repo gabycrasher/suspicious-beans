@@ -1,6 +1,6 @@
 # Bean Heads pictures folder
 
-Put character pictures in this folder and Bean Heads uses them automatically.
+Bean Heads ships with 154 character and famous-person pictures in this folder, and it only deals characters that have a picture.
 
 **How to add them**
 - On GitHub: open this `pics` folder, click **Add file → Upload files**, drop the pictures in, and click **Commit changes**. They show up in the game about a minute later.
@@ -8,7 +8,7 @@ Put character pictures in this folder and Bean Heads uses them automatically.
 - JPG, PNG, WebP, GIF and SVG all work. Small files (under ~300 KB) load fastest on phones.
 
 **Good to know**
-- Everything in this folder is public: anyone can open these pictures. Official character art belongs to the companies that own the characters, so if one of them complains, GitHub can take the repository (and the whole game) down. Putting pictures here is the site owner's choice.
+- Everything in this folder is public: anyone can open these pictures. The Pinterest image links for the included pictures are recorded in `sources.json`. Pinterest availability does not by itself grant reuse rights; the art and photographs belong to their respective owners.
 - For pictures that stay private, use **🖼️ Picture pack** in a Bean Heads lobby instead. Those stay on the host's phone and only go to the players in that lobby.
 - If a character has a picture in both places, the host's picture pack wins.
-- On GitHub Pages the game asks GitHub which files are here. If the site is ever hosted somewhere else, list the file names in `pics/list.json`, e.g. `["Sonic.jpg", "Mario.png"]`.
+- The game reads the file names in `list.json`, and on GitHub Pages it also asks GitHub which files are here, so pictures uploaded on github.com show up without editing `list.json`. If the site is ever hosted somewhere else, add new file names to `list.json`, e.g. `["Sonic.jpg", "Mario.png"]`.

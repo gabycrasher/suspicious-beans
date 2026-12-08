@@ -1,6 +1,6 @@
-/* Bean Heads — character list (names only; no official artwork is used).
+/* Bean Heads — character and famous-person identities.
    Format: "Name|other accepted answers|emoji|source|tier|traits|franchise"
-   source: game · film · tv · book · comic · anime · myth · toy
+   source: game · film · tv · book · comic · anime · myth · toy · person
    tier:   1 = everyone knows them · 2 = well known · 3 = deeper cuts (higher levels)
    Traits are TRUE facts used to pair characters: "both your characters have fur". */
 window.TRAITS = {
@@ -16,9 +16,11 @@ window.TRAITS = {
   blonde: 'have blonde hair', redhair: 'have red or ginger hair', fire: 'can breathe or throw fire', snow: 'are linked to snow and ice',
   toy: 'are toys', puppet: 'are puppets', sidekick: 'have a famous sidekick',
   blue: 'are mostly blue', green: 'are mostly green', yellow: 'are mostly yellow', red: 'are mostly red', pink: 'are mostly pink', purple: 'are mostly purple',
-  game: 'are from video games', book: 'first appeared in books', comic: 'are from comics', anime: 'are from anime', myth: 'come from myths, legends or traditions'
+  game: 'are from video games', book: 'first appeared in books', comic: 'are from comics', anime: 'are from anime', myth: 'come from myths, legends or traditions',
+  person: 'are real people', musician: 'are famous musicians', athlete: 'are world-famous athletes', scientist: 'made major scientific discoveries',
+  statesperson: 'are famous world leaders', actor: 'are famous actors', tvperson: 'are famous from TV or online video'
 };
-window.SRC_LABEL = { game: 'a video game', film: 'a movie', tv: 'a TV show', book: 'a book', comic: 'a comic', anime: 'an anime', myth: 'a myth, legend or tradition', toy: 'a toy line' };
+window.SRC_LABEL = { game: 'a video game', film: 'a movie', tv: 'a TV show', book: 'a book', comic: 'a comic', anime: 'an anime', myth: 'a myth, legend or tradition', toy: 'a toy line', person: 'a real person' };
 window.CHARS = [
 /* ---------- video games ---------- */
 "Mario||🍄|game|1|hat red jump gloves stache|Super Mario",
@@ -236,6 +238,23 @@ window.CHARS = [
 "Sailor Moon|usagi|🌙|anime|3|hero blonde magic|Sailor Moon",
 "Doraemon||🔔|anime|3|robot blue cat|Doraemon",
 "Monkey D. Luffy|luffy,monkey d luffy|👒|anime|3|pirate hat food strong|One Piece",
+"Tanjiro Kamado|tanjiro|🗡️|anime|2|sword kid|Demon Slayer",
+"Nezuko Kamado|nezuko|🌸|anime|2|monster kid strong|Demon Slayer",
+"Zenitsu Agatsuma|zenitsu|⚡|anime|3|sword kid fast blonde|Demon Slayer",
+"Satoru Gojo|gojo|🕶️|anime|2|magic smart strong|Jujutsu Kaisen",
+"Yuji Itadori|yuji|🥊|anime|3|strong kid|Jujutsu Kaisen",
+"Ryomen Sukuna|sukuna|👹|anime|3|villain monster magic strong|Jujutsu Kaisen",
+"Roronoa Zoro|zoro|🗡️|anime|2|sword pirate strong green|One Piece",
+"Nami|cat burglar nami|🗺️|anime|3|pirate smart money|One Piece",
+"Sasuke Uchiha|sasuke|⚡|anime|2|sword magic fast|Naruto",
+"Sakura Haruno|sakura|🌸|anime|3|strong smart pink|Naruto",
+"Kakashi Hatake|kakashi|🥷|anime|2|mask smart sword|Naruto",
+"Vegeta|prince vegeta|💥|anime|2|royal alien fly strong|Dragon Ball",
+"Piccolo||🟢|anime|3|alien green strong|Dragon Ball",
+"Eren Yeager|eren jaeger,eren|🕊️|anime|2|monster strong|Attack on Titan",
+"Mikasa Ackerman|mikasa|🗡️|anime|2|sword fast strong|Attack on Titan",
+"Levi Ackerman|levi|🗡️|anime|2|sword fast strong|Attack on Titan",
+"Anya Forger|anya|🥜|anime|2|kid pink|Spy x Family",
 /* ---------- toys, myths & legends ---------- */
 "Barbie||💖|toy|1|toy pink blonde|Barbie",
 "Optimus Prime|optimus|🚛|toy|3|robot red giant|Transformers",
@@ -247,5 +266,26 @@ window.CHARS = [
 "Zeus||🌩️|myth|3|royal magic strong|Greek myths",
 "Medusa||🐍|myth|3|monster villain magic|Greek myths",
 "Robin Hood||🏹|myth|3|hat green|Robin Hood",
-"King Arthur||🗡️|myth|3|royal sword|Arthurian legend"
+"King Arthur||🗡️|myth|3|royal sword|Arthurian legend",
+/* ---------- famous real people ---------- */
+"Taylor Swift|taylor|🎤|person|1|musician sing blonde|Taylor Swift",
+"Beyoncé|beyonce,beyonce knowles|🎤|person|1|musician sing|Beyoncé",
+"Rihanna|rihanna fenty|🎤|person|1|musician sing|Rihanna",
+"Michael Jackson|mj,king of pop|🎤|person|1|musician sing gloves hat|Michael Jackson",
+"Elvis Presley|elvis,king of rock and roll|🎤|person|2|musician sing|Elvis Presley",
+"Cristiano Ronaldo|ronaldo,cr7|⚽|person|1|athlete fast|Cristiano Ronaldo",
+"Lionel Messi|messi|⚽|person|1|athlete fast|Lionel Messi",
+"LeBron James|lebron,king james|🏀|person|2|athlete strong|LeBron James",
+"Serena Williams|serena|🎾|person|2|athlete strong|Serena Williams",
+"Usain Bolt|bolt|🏃|person|2|athlete fast|Usain Bolt",
+"Albert Einstein|einstein|🧪|person|1|scientist smart|Albert Einstein",
+"Marie Curie|curie|🧪|person|2|scientist smart|Marie Curie",
+"Isaac Newton|newton|🧪|person|2|scientist smart|Isaac Newton",
+"Barack Obama|obama|🌍|person|1|statesperson|Barack Obama",
+"Nelson Mandela|mandela|🌍|person|2|statesperson|Nelson Mandela",
+"Queen Elizabeth II|queen elizabeth,queen elizabeth the second|👑|person|2|statesperson royal|Queen Elizabeth II",
+"MrBeast|jimmy donaldson,mr beast|📺|person|2|tvperson money|MrBeast",
+"Jackie Chan|jackie|🎬|person|2|actor strong|Jackie Chan",
+"Dwayne Johnson|the rock,dwayne the rock johnson|🎬|person|2|actor strong|Dwayne Johnson",
+"Oprah Winfrey|oprah|📺|person|2|tvperson|Oprah Winfrey"
 ];

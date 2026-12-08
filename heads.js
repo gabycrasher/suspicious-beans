@@ -6,7 +6,7 @@
    Players take turns; your stopwatch only runs on your turn. Fastest wins.
    Same room: your phone sits on your forehead showing YOUR character.
    Online: you see everyone's character except your own and type guesses.
-   No official artwork is used: characters are emoji + name cards.
+   Public character portraits are served from pics/; only pictured identities are dealt.
    Runs on the same host/relay engine as game.js (loaded after it).
    ===================================================================== */
 
@@ -22,7 +22,7 @@ Object.assign(PERKS, {
 });
 
 /* ---------------- characters ---------------- */
-const HD_SRC_T = ['game', 'book', 'comic', 'anime', 'myth'];
+const HD_SRC_T = ['game', 'book', 'comic', 'anime', 'myth', 'person'];
 const HD_CH = (window.CHARS || []).map((s, i) => {
   const [n, al, e, src, tier, tr, f] = String(s).split('|');
   const traits = (tr || '').split(/\s+/).filter(t => t && window.TRAITS[t]);
@@ -82,25 +82,28 @@ function hdPickGroup(pool, k, usedT){
   for (const c of shuffle(by[t])) { if (fr.has(c.f)) continue; chars.push(c); fr.add(c.f); if (chars.length === k) break; }
   return { t, chars };
 }
-function hdBuildCast(pids, level, recent, pics, only){
+function hdBuildCast(pids, level, recent, pics){
   const maxT = [1, 1, 2, 3, 3][level - 1] || 1, minT = level >= 5 ? 2 : 1;
   const ids = shuffle(pids), sizes = [];
   for (let left = ids.length; left > 0;) { if (left === 3) { sizes.push(3); left = 0; } else { sizes.push(2); left -= 2; } }
   const taken = new Set(), usedT = new Set(), cast = {}, grp = {}, groups = [];
-  const base = [c => c.tier <= maxT && c.tier >= minT && !recent.includes(c.i), c => c.tier <= maxT && !recent.includes(c.i), c => c.tier <= maxT, () => true];
-  // "only characters with pictures": try pictured ones first (any level), fall back to the rest if they can't form pairs
-  const tries = only ? [c => pics.has(c.i) && !recent.includes(c.i), c => pics.has(c.i)].concat(base) : base;
-  let at = 0, fellBack = false;
-  sizes.forEach((k, gi) => {
+  // Relax difficulty and recent rules before trying another pictured identity.
+  const tries = [c => pics.has(c.i) && c.tier <= maxT && c.tier >= minT && !recent.includes(c.i),
+    c => pics.has(c.i) && c.tier <= maxT && !recent.includes(c.i),
+    c => pics.has(c.i) && c.tier <= maxT,
+    c => pics.has(c.i) && !recent.includes(c.i), c => pics.has(c.i)];
+  let at = 0;
+  for (let gi = 0; gi < sizes.length; gi++) {
+    const k = sizes[gi];
     const who = ids.slice(at, at + k); at += k;
     let res = null, t = 0;
     for (; t < tries.length; t++) { res = hdPickGroup(HD_CH.filter(c => !taken.has(c.i) && tries[t](c)), k, usedT); if (res) break; }
-    if (only && t >= 2) fellBack = true;
+    if (!res) return null;
     usedT.add(res.t);
     who.forEach((pid, j) => { cast[pid] = res.chars[j].i; grp[pid] = gi; taken.add(res.chars[j].i); });
     groups.push({ ids: who, t: res.t });
-  });
-  return { cast, grp, groups, fellBack };
+  }
+  return { cast, grp, groups };
 }
 
 /* =====================================================================
@@ -112,9 +115,10 @@ function hdStart(){
   const parts = S.order.filter(id => { const q = S.players[id]; return q.online && !q.spec && !(id === S.hostPid && !S.settings.hostPlays); });
   if (parts.length < 2) { fxTo(S.hostPid, { kind: 'toast', msg: 'You need at least 2 beans online to play 🧠' }); queueBroadcast(); return false; }
   const level = nextLevel(S), room = !!S.settings.room;
-  const pics = hdPicSet(), only = !!S.settings.hpics && pics.size > 0;
-  const { cast, grp, groups, fellBack } = hdBuildCast(parts, level, S.usedCh || [], pics, only);
-  if (fellBack) fxTo(S.hostPid, { kind: 'toast', msg: '🖼️ Not enough pictured characters share a clue, so some cards are names only. Add more pictures!', big: true });
+  const pics = hdPicSet();
+  const deal = pics.size >= parts.length ? hdBuildCast(parts, level, S.usedCh || [], pics) : null;
+  if (!deal) { fxTo(S.hostPid, { kind: 'toast', msg: 'Not enough pictured identities can form clue pairs for this group. Add more pictures or use fewer players.', big: true }); return false; }
+  const { cast, grp, groups } = deal;
   S.usedCh = (S.usedCh || []).concat(Object.values(cast)).slice(-150);
   S.r = { kind: 'heads', n: ++S.round, level, room, players: parts, cast, grp, groups, ready: {}, clueEnds: Date.now() + (room ? 45000 : 30000),
           order: shuffle(parts), ti: 0, tStart: 0, tEnds: 0, limit: (S.settings.hturn || 2) * 60000,
@@ -164,7 +168,9 @@ function hdToRes(){
   let dare = null;
   if (S.settings.dares && rank.length > 1) {
     const fails = rank.filter(x => !x.ok);
-    dare = { pid: fails.length ? pick(fails).pid : rank[rank.length - 1].pid, text: pick(window.DARES.family) };
+    // skip the Suspicious Beans dares that talk about votes, imposters or the next question
+    const pool = window.DARES.family.filter(x => !/vot|imposter|next question/i.test(x));
+    dare = { pid: fails.length ? pick(fails).pid : rank[rank.length - 1].pid, text: pick(pool.length ? pool : window.DARES.family) };
   }
   /* loot stays rare: only the round winner earns a star (3 stars = guaranteed loot box) + a 10% surprise drop */
   r.stars = {}; r.drops = {};
@@ -292,7 +298,7 @@ function hdView(v, pid){
   const S = H.S, r = S.r, ph = S.phase, inR = r.players.includes(pid);
   const R = v.r = { kind: 'heads', n: r.n, level: r.level, room: r.room, order: r.order, ti: r.ti, tStart: r.tStart, tEnds: r.tEnds, limit: r.limit,
                     last: r.last, pend: r.pend ? { pid: r.pend.pid, ms: r.pend.ms } : null, qa: r.qa, pen: r.pen, grp: r.grp,
-                    groups: r.groups.map(g => ({ ids: g.ids, t: hdTrait(g.t) })), cast: {}, res: {} };
+                    groups: r.groups.map(g => ({ ids: g.ids, t: hdTrait(g.t), people: g.ids.some(id => HD_CH[r.cast[id]].src === 'person') })), cast: {}, res: {} };
   if (ph === 'hclue') R.ends = r.clueEnds;
   for (const id of r.players) {
     if (r.res[id]) R.res[id] = { ok: r.res[id].ok, t: hdFinal(r, id) };
@@ -319,6 +325,8 @@ function hdBg(){
 const HD_SRC_COL = { game: '#ff5fb0', film: '#ffb020', tv: '#2fe0ff', book: '#7ddc7d', comic: '#ff6b5b', anime: '#b58cff', myth: '#ffd84a', toy: '#ff9a4a' };
 const HD_SRC_TAG = { game: '🎮 GAME', film: '🎬 MOVIE', tv: '📺 TV', book: '📚 BOOK', comic: '💥 COMIC', anime: '🌸 ANIME', myth: '✨ LEGEND', toy: '🧸 TOY' };
 // entering a Bean Heads lobby: load its fonts, and (host only) the pictures
+HD_SRC_COL.person = '#f7b8d4';
+HD_SRC_TAG.person = '🌟 FAMOUS PERSON';
 function hdEnter(){
   hdFonts();
   if (isHostDev()) Promise.all([hdPackLoad(), hdSiteLoad()]).then(() => { hdPkCount(); if (H.S) queueBroadcast(); });
@@ -351,8 +359,9 @@ function hdFit(txt, maxPx, hFrac){
 function hdClueHTML(small){
   const r = V.r, g = r.groups[r.grp[ME.pid]]; if (!g) return '';
   const mates = g.ids.filter(id => id !== ME.pid);
+  const lead = g.people ? (mates.length > 1 ? `All ${mates.length + 1} identities` : 'Both identities') : (mates.length > 1 ? `All ${mates.length + 1} of your characters` : 'Both your characters');
   return `<p${small ? ' class="small"' : ' style="font-size:18px"'}>🤝 Linked with <b>${mates.map(id => esc(P(id).name)).join(' & ')}</b></p>
-    <div class="clue${small ? ' sm' : ''}">${mates.length > 1 ? `All ${mates.length + 1} of your characters` : 'Both your characters'} <b>${esc(g.t)}</b></div>`;
+    <div class="clue${small ? ' sm' : ''}">${lead} <b>${esc(g.t)}</b></div>`;
 }
 function hdHintsHTML(){ const hs = (V.me && V.me.hints) || []; return hs.length ? `<div class="hints">${hs.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''; }
 function hdClockHTML(cls){
@@ -370,7 +379,7 @@ function hdTurnsHTML(){
 function hdCardHTML(pid, o = {}){
   const r = V.r, c = r.cast[pid], p = P(pid), res = r.res[pid], me = pid === ME.pid;
   return `<div class="hcard${me && !c ? ' me' : ''}${o.turn ? ' turn' : ''}${o.big ? ' big' : ''}"${c ? ` style="--src:${HD_SRC_COL[c.s] || '#3a4bb8'}"` : ''}>${res ? `<span class="chip hr">${res.ok ? '✅ ' + fmtMs(res.t) : '😅'}</span>` : ''}${c ? `<span class="hsrc">${HD_SRC_TAG[c.s] || ''}</span>` : ''}
-    <div class="he${c && c.img ? ' pic' : ''}">${c ? hdFace(c) : '❓'}</div><div class="hn">${c ? esc(c.n) : me ? 'You' : '???'}</div><div class="hf">${c ? esc(c.f) : me ? 'that’s you, no peeking!' : ''}</div>
+    <div class="he${c && c.img ? ' pic' : ''}">${c ? hdFace(c) : '?'}</div><div class="hn">${c ? esc(c.n) : me ? 'You' : '???'}</div><div class="hf">${c ? (c.f === c.n ? '' : esc(c.f)) : me ? 'that’s you, no peeking!' : ''}</div>
     <div class="who">${beanSVG(p.av)}<span>${esc(p.name)}${me ? ' (you)' : ''}</span></div></div>`;
 }
 function hdGridHTML(){ const tp = V.phase === 'hplay' ? hdTurnPid() : null; return V.r.order.map(pid => hdCardHTML(pid, { turn: pid === tp })).join(''); }
@@ -446,7 +455,7 @@ function hdDrawFore(){
   const tp = V.phase === 'hplay' ? hdTurnPid() : null, mine = tp === ME.pid, done = r.res[ME.pid];
   if (r.pend && r.pend.pid === ME.pid) {   // you tapped "I got it": the clock is stopped, now check
     wrap(`<div class="ftop">⏸ Clock stopped at ${fmtMs(r.pend.ms)}</div><div class="ff">You were…</div><div class="fe${c.img ? ' pic' : ''}">${hdFace(c)}</div>
-      <div class="fn" style="font-size:${hdFit(c.n, 120, .2)}px">${esc(c.n)}</div><div class="ff">${esc(c.f)}</div>
+      <div class="fn" style="font-size:${hdFit(c.n, 120, .2)}px">${esc(c.n)}</div>${c.f === c.n ? '' : `<div class="ff">${esc(c.f)}</div>`}
       <div class="ff"><b>Did you say it right?</b></div>
       <div class="acts"><button class="btn mint big" id="hYes">✅ Yes — Finish</button><button class="btn white" id="hNo">😅 No, I was wrong</button></div>`);
     $('#hYes').onclick = () => { send({ t: 'hfin', ok: true }); sfx('fanfare'); };
@@ -462,7 +471,7 @@ function hdDrawFore(){
   const sub = done ? `<div class="ff">${done.ok ? `✅ You got it in ${fmtMs(done.t)}` : '😅 Not this time'}</div>` : '';
   const acts = mine && hdLive() && !r.pend && !done
     ? `<div class="acts"><button class="btn mint big" id="hGot">✅ I got it!</button><button class="btn white sm" id="hGive">🏳️ Give up</button></div>` : '';
-  wrap(`<div class="ftop">${top}</div><div class="fe${c.img ? ' pic' : ''}">${hdFace(c)}</div><div class="fn" style="font-size:${hdFit(c.n, c.img ? 120 : 170, c.img ? .14 : acts ? .2 : .26)}px">${esc(c.n)}</div><div class="ff">${esc(c.f)}</div>${sub}${acts}`);
+  wrap(`<div class="ftop">${top}</div><div class="fe${c.img ? ' pic' : ''}">${hdFace(c)}</div><div class="fn" style="font-size:${hdFit(c.n, c.img ? 120 : 170, c.img ? .14 : acts ? .2 : .26)}px">${esc(c.n)}</div>${c.f === c.n ? '' : `<div class="ff">${esc(c.f)}</div>`}${sub}${acts}`);
   if ($('#hGot')) $('#hGot').onclick = () => { send({ t: 'hgot' }); sfx('ding'); vib(60); };
   if ($('#hGive')) $('#hGive').onclick = async () => { if (await ask('Give up?', 'Your turn ends and you won’t score this round.', '🏳️ Give up', 'Keep going')) send({ t: 'hgive' }); };
   patchHClue();
@@ -573,7 +582,7 @@ function hdSettingsHTML(){
     <label>⬆️ Level up every<select id="sEvery">${[1,2,3].map(n => `<option value="${n}" ${s.every == n ? 'selected' : ''}>${n} round${n > 1 ? 's' : ''}</option>`).join('')}</select></label>
   </div>
   <button type="button" class="btn full blue" id="pkBtn" style="margin-top:12px">🖼️ Picture pack · <span id="pkN">${hdPicSet().size}</span> pictures</button>
-  <label class="tog"><input type="checkbox" id="sPics" ${s.hpics ? 'checked' : ''}> 🖼️ Only deal characters that have a picture</label>
+  <p class="small muted">Every Bean Heads identity has a real picture. Add more in the picture pack.</p>
   <label class="tog"><input type="checkbox" id="sDares" ${s.dares ? 'checked' : ''}> 🎲 Slowest bean gets a dare</label>
   <label class="tog"><input type="checkbox" id="sPlay" ${s.hostPlays ? 'checked' : ''}> 🎮 I'm playing too (I get zero secret info — same screen as everyone)</label>
   </div>`;
@@ -596,7 +605,7 @@ function hdOnView(prev, v){
     else sfx('ding');
   }
   if (pr && r.last && (!pr.last || pr.last.at !== r.last.at)) {
-    const L = r.last, nm = L.pid === ME.pid ? 'You' : P(L.pid).name, c = r.cast[L.pid], ch = c ? ` ${c.e} ${c.n}` : '';
+    const L = r.last, nm = L.pid === ME.pid ? 'You' : P(L.pid).name, c = r.cast[L.pid], ch = c ? ` ${c.n}` : '';
     if (L.ok) { toast(`🎉 ${nm} got it in ${fmtMs(L.t)}!${ch}`, true); sfx('fanfare'); confetti(L.pid === ME.pid ? 160 : 50); }
     else { toast(`${{ time: '⌛ Time’s up!', away: '📴 Skipped (offline)', skip: '⏭ Skipped', gave: '🏳️ Gave up', wrong: '😅 Not quite' }[L.why] || '😅'} ${nm === 'You' ? 'You were' : nm + ' was'}${ch || ' …'}`, true); sfx('sad'); }
   }
@@ -656,18 +665,33 @@ function hdPackLoad(){
     cur.onerror = () => res();
   })).catch(() => {}));
 }
-// which files are in the site's /pics folder? On GitHub Pages ask GitHub; elsewhere read pics/list.json
+// Which files are in the site's pics/ folder? Read pics/list.json AND, on GitHub Pages, ask GitHub too,
+// so a picture uploaded on github.com shows up without editing list.json. Both run at once; list.json wins
+// if a character is in both, and if GitHub is slow, rate-limited or offline, list.json still works on its own.
+function hdPicsApi(){
+  const gh = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i), repo = location.pathname.split('/').filter(Boolean)[0];
+  return gh && repo ? `https://api.github.com/repos/${gh[1]}/${repo}/contents/pics` : '';
+}
 function hdSiteLoad(){
   return HD_SITE.loaded || (HD_SITE.loaded = (async () => {
-    let names = [];
-    const gh = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i), repo = location.pathname.split('/').filter(Boolean)[0];
-    if (gh && repo) {
-      try { const r = await fetch(`https://api.github.com/repos/${gh[1]}/${repo}/contents/pics`); if (r.ok) names = (await r.json()).filter(f => f && f.type === 'file').map(f => f.name); } catch (e) {}
+    const getJSON = async (url, opt, ms) => {
+      const ac = typeof AbortController === 'function' ? new AbortController() : null, t = ac && setTimeout(() => ac.abort(), ms);
+      try { const r = await fetch(url, Object.assign({}, opt, ac ? { signal: ac.signal } : {})); return r.ok ? await r.json() : null; }
+      catch (e) { return null; } finally { if (t) clearTimeout(t); }
+    };
+    const add = names => names.filter(n => HD_IMG_EXT.test(n)).forEach(n => { const c = hdMatchFile(n); if (c && !HD_SITE.map[c.i]) HD_SITE.map[c.i] = 'pics/' + encodeURIComponent(n); });
+    const api = hdPicsApi();
+    const fromGh = api ? getJSON(api, {}, 6000) : null;
+    // list.json first: the game can deal as soon as it arrives, and its pictures win over GitHub's list
+    const list = await getJSON('pics/list.json', { cache: 'no-cache' }, 8000);
+    if (Array.isArray(list)) add(list.map(String));
+    if (fromGh) {
+      const ghDone = fromGh.then(gh => {
+        if (Array.isArray(gh)) add(gh.filter(f => f && f.type === 'file' && typeof f.name === 'string').map(f => f.name));
+        hdPkCount(); if (H.S) queueBroadcast();
+      });
+      if (!Array.isArray(list) || !list.length) await ghDone;   // no list.json: GitHub's list is all there is, so wait for it
     }
-    if (!names.length) {
-      try { const r = await fetch('pics/list.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (Array.isArray(j)) names = j.map(String); } } catch (e) {}
-    }
-    names.filter(n => HD_IMG_EXT.test(n)).forEach(n => { const c = hdMatchFile(n); if (c && !HD_SITE.map[c.i]) HD_SITE.map[c.i] = 'pics/' + encodeURIComponent(n); });
   })());
 }
 // "Sonic.jpg", "judy-hopps (1).png", "SpongeBob_SquarePants.webp" -> the character
@@ -689,10 +713,9 @@ function hdImgSrc(c){
   const k = c.img.slice(1); return UI.hImgs[k] || (H.S && HD_PACK.map[k]) || '';
 }
 function hdFace(c){
-  if (!c) return '❓';
-  if (!c.img) return esc(c.e);
+  if (!c || !c.img) return '<span class="img-fallback on" aria-hidden="true">Picture unavailable</span>';
   const src = hdImgSrc(c), k = c.img[0] === '#' ? c.img.slice(1) : '';
-  return `<span class="em">${esc(c.e)}</span><img alt=""${k ? ` data-k="${k}"` : ''}${src ? ` src="${esc(src)}"` : ''} onerror="this.removeAttribute('src')">`;
+  return `<span class="img-fallback" aria-hidden="true">Picture unavailable</span><img alt="${esc(c.n)}"${k ? ` data-k="${k}"` : ''}${src ? ` src="${esc(src)}"` : ''} onload="this.previousElementSibling.classList.remove('on')" onerror="this.removeAttribute('src');this.previousElementSibling.classList.add('on')">`;
 }
 const hdThumb = c => `<span class="hthumb${c && c.img ? ' pic' : ''}">${hdFace(c)}</span>`;
 

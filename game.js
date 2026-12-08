@@ -373,7 +373,7 @@ function hostConn(c){
 function addPlayer(pid, name, av, spec){
   const S = H.S; let nm = cleanName(name) || 'Bean'; const base = nm; let k = 2;
   while (S.order.some(id => S.players[id].name.toLowerCase() === nm.toLowerCase())) nm = (base.slice(0, 11) + ' ' + (k++));
-  S.players[pid] = { pid, name: nm, av: validAv(av), score: 0, online: true, spec: !!spec, waiting: S.phase !== 'lobby', bag: spec ? [] : [starterPerk(S.mode)] };
+  S.players[pid] = { pid, name: nm, av: validAv(av), score: 0, online: true, spec: !!spec, waiting: S.phase !== 'lobby', bag: spec || S.mode === 'heads' ? [] : [starterPerk(S.mode)] };
   S.order.push(pid);
 }
 /* perks belong to the lobby: the host keeps each player's bag, and it's gone when the lobby ends */
