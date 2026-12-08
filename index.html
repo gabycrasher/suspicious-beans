@@ -350,6 +350,17 @@ body.heads .timer:empty{display:none}
 .hcard.turn{border-color:#2fe0ff;box-shadow:0 0 0 3px #03061c,0 0 26px rgba(47,224,255,.75),0 6px 0 #03061c;transform:scale(1.05)}
 .hcard.big .he{width:110px;height:110px;font-size:70px}.hcard.big .hn{font-size:26px}.hcard.big .hf{font-size:14px}
 .hcard .hr{position:absolute;top:-13px;right:-8px;font-size:12px;padding:2px 8px;box-shadow:none;z-index:1}
+/* real pictures (picture pack or the site's pics folder): emoji underneath until the picture loads */
+.pic{position:relative;overflow:hidden}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;background:#fff}
+.pic img:not([src]){display:none}
+.hcard .he.pic{width:104px;height:104px;border-radius:14px}
+.hcard.big .he.pic{width:170px;height:170px}
+.hthumb{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:6px;border-radius:8px;vertical-align:middle;font-size:20px;line-height:1;background:rgba(255,255,255,.12)}
+.pkrow{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed rgba(47,224,255,.3)}
+.pkrow .hthumb{width:46px;height:46px;font-size:28px;margin:0}
+.pkrow .btn{flex:none}
+.pklist{margin-top:8px;max-height:46vh;overflow:auto}
 /* Q&A feed */
 .feed{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
 .qa{border:2px solid rgba(47,224,255,.55);border-radius:12px;padding:8px 10px;background:#0b1146}
@@ -370,6 +381,7 @@ span.ab{cursor:default}
 .fore .ff{font-size:clamp(14px,3.4vmin,24px);font-weight:900;-webkit-text-stroke:1px #03061c;paint-order:stroke fill;text-shadow:0 2px 0 #03061c}
 .fore .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;width:100%;max-width:520px;margin-top:1vh}
 .fore .acts .btn.big{flex:1 1 240px;width:auto}
+.fore .fe.pic{width:min(46vh,64vw);height:min(46vh,64vw);border-radius:26px}
 .fore .cd{font-family:'Bungee',sans-serif;font-size:min(40vh,56vw);line-height:1;color:#ffc93c;-webkit-text-stroke:5px #03061c;paint-order:stroke fill;text-shadow:0 8px 0 #03061c,0 0 40px rgba(255,201,60,.7)}
 .fore .cd.go{animation:popIn .5s cubic-bezier(.2,1.6,.4,1)}
 @media (max-width:420px){.card{padding:14px;border-radius:20px}.answers{grid-template-columns:repeat(2,1fr);gap:10px}.vgrid{grid-template-columns:repeat(2,1fr)}.bar{grid-template-columns:36px 70px 1fr 34px;gap:6px}.bar .bean{width:34px;height:42px}.sus{width:92px}.sus .bean{width:62px;height:76px}}
@@ -389,9 +401,9 @@ span.ab{cursor:default}
 <canvas id="fx"></canvas>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="questions.js?v=8"></script>
-<script src="characters.js?v=8"></script>
-<script src="game.js?v=8"></script>
-<script src="heads.js?v=8"></script>
+<script src="questions.js?v=9"></script>
+<script src="characters.js?v=9"></script>
+<script src="game.js?v=9"></script>
+<script src="heads.js?v=9"></script>
 </body>
 </html>

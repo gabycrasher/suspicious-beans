@@ -65,7 +65,7 @@ function hdMatch(guess, c){
   }
   return false;
 }
-const hdCh = i => { const c = HD_CH[i]; return c ? { n: c.n, e: c.e, s: c.src, f: c.f } : { n: '???', e: '❓', s: 'film', f: '' }; };
+const hdCh = i => { const c = HD_CH[i]; return c ? { n: c.n, e: c.e, s: c.src, f: c.f, img: hdImgRef(i) } : { n: '???', e: '❓', s: 'film', f: '' }; };
 const hdClean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 const fmtMs = ms => fmtTime(Math.max(0, Math.round((ms || 0) / 1000)));
 const hdTrait = t => (window.TRAITS && window.TRAITS[t]) || t;
@@ -82,22 +82,25 @@ function hdPickGroup(pool, k, usedT){
   for (const c of shuffle(by[t])) { if (fr.has(c.f)) continue; chars.push(c); fr.add(c.f); if (chars.length === k) break; }
   return { t, chars };
 }
-function hdBuildCast(pids, level, recent){
+function hdBuildCast(pids, level, recent, pics, only){
   const maxT = [1, 1, 2, 3, 3][level - 1] || 1, minT = level >= 5 ? 2 : 1;
   const ids = shuffle(pids), sizes = [];
   for (let left = ids.length; left > 0;) { if (left === 3) { sizes.push(3); left = 0; } else { sizes.push(2); left -= 2; } }
   const taken = new Set(), usedT = new Set(), cast = {}, grp = {}, groups = [];
-  const tries = [c => c.tier <= maxT && c.tier >= minT && !recent.includes(c.i), c => c.tier <= maxT && !recent.includes(c.i), c => c.tier <= maxT, () => true];
-  let at = 0;
+  const base = [c => c.tier <= maxT && c.tier >= minT && !recent.includes(c.i), c => c.tier <= maxT && !recent.includes(c.i), c => c.tier <= maxT, () => true];
+  // "only characters with pictures": try pictured ones first (any level), fall back to the rest if they can't form pairs
+  const tries = only ? [c => pics.has(c.i) && !recent.includes(c.i), c => pics.has(c.i)].concat(base) : base;
+  let at = 0, fellBack = false;
   sizes.forEach((k, gi) => {
     const who = ids.slice(at, at + k); at += k;
-    let res = null;
-    for (const ok of tries) { res = hdPickGroup(HD_CH.filter(c => !taken.has(c.i) && ok(c)), k, usedT); if (res) break; }
+    let res = null, t = 0;
+    for (; t < tries.length; t++) { res = hdPickGroup(HD_CH.filter(c => !taken.has(c.i) && tries[t](c)), k, usedT); if (res) break; }
+    if (only && t >= 2) fellBack = true;
     usedT.add(res.t);
     who.forEach((pid, j) => { cast[pid] = res.chars[j].i; grp[pid] = gi; taken.add(res.chars[j].i); });
     groups.push({ ids: who, t: res.t });
   });
-  return { cast, grp, groups };
+  return { cast, grp, groups, fellBack };
 }
 
 /* =====================================================================
@@ -109,7 +112,9 @@ function hdStart(){
   const parts = S.order.filter(id => { const q = S.players[id]; return q.online && !q.spec && !(id === S.hostPid && !S.settings.hostPlays); });
   if (parts.length < 2) { fxTo(S.hostPid, { kind: 'toast', msg: 'You need at least 2 beans online to play 🧠' }); queueBroadcast(); return false; }
   const level = nextLevel(S), room = !!S.settings.room;
-  const { cast, grp, groups } = hdBuildCast(parts, level, S.usedCh || []);
+  const pics = hdPicSet(), only = !!S.settings.hpics && pics.size > 0;
+  const { cast, grp, groups, fellBack } = hdBuildCast(parts, level, S.usedCh || [], pics, only);
+  if (fellBack) fxTo(S.hostPid, { kind: 'toast', msg: '🖼️ Not enough pictured characters share a clue, so some cards are names only. Add more pictures!', big: true });
   S.usedCh = (S.usedCh || []).concat(Object.values(cast)).slice(-150);
   S.r = { kind: 'heads', n: ++S.round, level, room, players: parts, cast, grp, groups, ready: {}, clueEnds: Date.now() + (room ? 45000 : 30000),
           order: shuffle(parts), ti: 0, tStart: 0, tEnds: 0, limit: (S.settings.hturn || 2) * 60000,
@@ -313,6 +318,11 @@ function hdBg(){
 }
 const HD_SRC_COL = { game: '#ff5fb0', film: '#ffb020', tv: '#2fe0ff', book: '#7ddc7d', comic: '#ff6b5b', anime: '#b58cff', myth: '#ffd84a', toy: '#ff9a4a' };
 const HD_SRC_TAG = { game: '🎮 GAME', film: '🎬 MOVIE', tv: '📺 TV', book: '📚 BOOK', comic: '💥 COMIC', anime: '🌸 ANIME', myth: '✨ LEGEND', toy: '🧸 TOY' };
+// entering a Bean Heads lobby: load its fonts, and (host only) the pictures
+function hdEnter(){
+  hdFonts();
+  if (isHostDev()) Promise.all([hdPackLoad(), hdSiteLoad()]).then(() => { hdPkCount(); if (H.S) queueBroadcast(); });
+}
 // Bean Heads has its own fonts; only fetch them when this game is actually on screen
 function hdFonts(){
   if (document.getElementById('hdFonts')) return;
@@ -360,7 +370,7 @@ function hdTurnsHTML(){
 function hdCardHTML(pid, o = {}){
   const r = V.r, c = r.cast[pid], p = P(pid), res = r.res[pid], me = pid === ME.pid;
   return `<div class="hcard${me && !c ? ' me' : ''}${o.turn ? ' turn' : ''}${o.big ? ' big' : ''}"${c ? ` style="--src:${HD_SRC_COL[c.s] || '#3a4bb8'}"` : ''}>${res ? `<span class="chip hr">${res.ok ? '✅ ' + fmtMs(res.t) : '😅'}</span>` : ''}${c ? `<span class="hsrc">${HD_SRC_TAG[c.s] || ''}</span>` : ''}
-    <div class="he">${c ? c.e : '❓'}</div><div class="hn">${c ? esc(c.n) : me ? 'You' : '???'}</div><div class="hf">${c ? esc(c.f) : me ? 'that’s you, no peeking!' : ''}</div>
+    <div class="he${c && c.img ? ' pic' : ''}">${c ? hdFace(c) : '❓'}</div><div class="hn">${c ? esc(c.n) : me ? 'You' : '???'}</div><div class="hf">${c ? esc(c.f) : me ? 'that’s you, no peeking!' : ''}</div>
     <div class="who">${beanSVG(p.av)}<span>${esc(p.name)}${me ? ' (you)' : ''}</span></div></div>`;
 }
 function hdGridHTML(){ const tp = V.phase === 'hplay' ? hdTurnPid() : null; return V.r.order.map(pid => hdCardHTML(pid, { turn: pid === tp })).join(''); }
@@ -435,7 +445,7 @@ function hdDrawFore(){
   }
   const tp = V.phase === 'hplay' ? hdTurnPid() : null, mine = tp === ME.pid, done = r.res[ME.pid];
   if (r.pend && r.pend.pid === ME.pid) {   // you tapped "I got it": the clock is stopped, now check
-    wrap(`<div class="ftop">⏸ Clock stopped at ${fmtMs(r.pend.ms)}</div><div class="ff">You were…</div><div class="fe">${c.e}</div>
+    wrap(`<div class="ftop">⏸ Clock stopped at ${fmtMs(r.pend.ms)}</div><div class="ff">You were…</div><div class="fe${c.img ? ' pic' : ''}">${hdFace(c)}</div>
       <div class="fn" style="font-size:${hdFit(c.n, 120, .2)}px">${esc(c.n)}</div><div class="ff">${esc(c.f)}</div>
       <div class="ff"><b>Did you say it right?</b></div>
       <div class="acts"><button class="btn mint big" id="hYes">✅ Yes — Finish</button><button class="btn white" id="hNo">😅 No, I was wrong</button></div>`);
@@ -452,7 +462,7 @@ function hdDrawFore(){
   const sub = done ? `<div class="ff">${done.ok ? `✅ You got it in ${fmtMs(done.t)}` : '😅 Not this time'}</div>` : '';
   const acts = mine && hdLive() && !r.pend && !done
     ? `<div class="acts"><button class="btn mint big" id="hGot">✅ I got it!</button><button class="btn white sm" id="hGive">🏳️ Give up</button></div>` : '';
-  wrap(`<div class="ftop">${top}</div><div class="fe">${c.e}</div><div class="fn" style="font-size:${hdFit(c.n, 170, acts ? .2 : .26)}px">${esc(c.n)}</div><div class="ff">${esc(c.f)}</div>${sub}${acts}`);
+  wrap(`<div class="ftop">${top}</div><div class="fe${c.img ? ' pic' : ''}">${hdFace(c)}</div><div class="fn" style="font-size:${hdFit(c.n, c.img ? 120 : 170, c.img ? .14 : acts ? .2 : .26)}px">${esc(c.n)}</div><div class="ff">${esc(c.f)}</div>${sub}${acts}`);
   if ($('#hGot')) $('#hGot').onclick = () => { send({ t: 'hgot' }); sfx('ding'); vib(60); };
   if ($('#hGive')) $('#hGive').onclick = async () => { if (await ask('Give up?', 'Your turn ends and you won’t score this round.', '🏳️ Give up', 'Keep going')) send({ t: 'hgive' }); };
   patchHClue();
@@ -514,7 +524,7 @@ function patchHPlay(){
 function drawHRes(){
   const r = V.r, rv = r.rv, me = V.me, myD = rv.deltas[ME.pid], win = rv.rank.find(x => x.ok);
   let h = `<div class="card center"><div class="lbl">Round ${r.n} results</div>${win
-    ? `<div class="big-emoji">🏆</div><h2>${esc(P(win.pid).name)}${win.pid === ME.pid ? ' (YOU!)' : ''} wins!</h2><p>Worked out <b>${win.c.e} ${esc(win.c.n)}</b> in <b class="accent" style="font-size:22px">${fmtMs(win.t)}</b></p>`
+    ? `<div class="big-emoji">🏆</div><h2>${esc(P(win.pid).name)}${win.pid === ME.pid ? ' (YOU!)' : ''} wins!</h2><p>Worked out <b>${hdThumb(win.c)}${esc(win.c.n)}</b> in <b class="accent" style="font-size:22px">${fmtMs(win.t)}</b></p>`
     : '<div class="big-emoji">🤯</div><h2>Nobody got it!</h2><p>Those were some tough ones.</p>'}</div>`;
   if (myD != null) {
     const n = me.stars || 0, gain = me.starGain || 0;
@@ -527,10 +537,10 @@ function drawHRes(){
   let k = 0;
   h += `<div class="card"><h3>⏱ Fastest heads</h3><div class="scores">${rv.rank.map(x => {
     const p = P(x.pid), notes = [x.pen ? `+${x.pen}s wrong guesses` : '', x.bonus ? `−${x.bonus}s perk` : '', x.half ? '⌛ halved' : ''].filter(Boolean).join(' · ');
-    return `<div class="srow"><div class="rk">${x.ok ? (++k === 1 ? '🏆' : k) : '😅'}</div>${beanSVG(p.av)}<div><b>${esc(p.name)}</b>${x.pid === ME.pid ? ' <span class="muted small">(you)</span>' : ''}<div class="small">${x.c.e} ${esc(x.c.n)}</div>${notes ? `<div class="small muted">${notes}</div>` : ''}</div>
+    return `<div class="srow"><div class="rk">${x.ok ? (++k === 1 ? '🏆' : k) : '😅'}</div>${beanSVG(p.av)}<div><b>${esc(p.name)}</b>${x.pid === ME.pid ? ' <span class="muted small">(you)</span>' : ''}<div class="small">${hdThumb(x.c)}${esc(x.c.n)}</div>${notes ? `<div class="small muted">${notes}</div>` : ''}</div>
       <div class="pt">${x.ok ? fmtMs(x.t) : '—'}${rv.deltas[x.pid] ? `<span class="d">+${rv.deltas[x.pid]}</span>` : ''}</div></div>`;
   }).join('')}</div></div>`;
-  const chOf = pid => { const x = rv.rank.find(y => y.pid === pid); return x ? `${x.c.e} ${esc(x.c.n)}` : '?'; };
+  const chOf = pid => { const x = rv.rank.find(y => y.pid === pid); return x ? `${hdThumb(x.c)}${esc(x.c.n)}` : '?'; };
   h += `<div class="card"><h3>🤝 The links</h3>${rv.groups.map(g => `<p><b>${g.ids.map(id => `${esc(P(id).name)} (${chOf(id)})`).join(' + ')}</b><br><span class="small">${g.ids.length > 2 ? 'All of them' : 'Both'} ${esc(g.t)}</span></p>`).join('')}</div>`;
   if (rv.awards.length) h += `<div class="card"><h3>🏅 Awards</h3><div class="awards">${rv.awards.map(a => `<div class="aw">${beanSVG(P(a.pid).av)}<div><b>${a.e} ${a.t}</b><div class="small muted">${esc(P(a.pid).name)}</div></div></div>`).join('')}</div></div>`;
   h += `<div class="card"><h3>🏆 Scores</h3>${scoreHTML(rv.deltas)}</div>`;
@@ -562,6 +572,8 @@ function hdSettingsHTML(){
     <label>📈 Difficulty now<select id="sLvl">${[1,2,3,4,5].map(l => `<option value="${l}" ${V.level == l ? 'selected' : ''}>Level ${l} — ${lvlName(l)} ${lvlEmoji(l)}</option>`).join('')}</select></label>
     <label>⬆️ Level up every<select id="sEvery">${[1,2,3].map(n => `<option value="${n}" ${s.every == n ? 'selected' : ''}>${n} round${n > 1 ? 's' : ''}</option>`).join('')}</select></label>
   </div>
+  <button type="button" class="btn full blue" id="pkBtn" style="margin-top:12px">🖼️ Picture pack · <span id="pkN">${hdPicSet().size}</span> pictures</button>
+  <label class="tog"><input type="checkbox" id="sPics" ${s.hpics ? 'checked' : ''}> 🖼️ Only deal characters that have a picture</label>
   <label class="tog"><input type="checkbox" id="sDares" ${s.dares ? 'checked' : ''}> 🎲 Slowest bean gets a dare</label>
   <label class="tog"><input type="checkbox" id="sPlay" ${s.hostPlays ? 'checked' : ''}> 🎮 I'm playing too (I get zero secret info — same screen as everyone)</label>
   </div>`;
@@ -606,3 +618,184 @@ function hdTicker(now){
 }
 let hdRz = null;
 addEventListener('resize', () => { clearTimeout(hdRz); hdRz = setTimeout(() => { if (hdFore() && !UI.hCd) { lastKey = ''; render(); } }, 250); });
+
+/* =====================================================================
+   PICTURES — real character pictures, two ways:
+   1) Picture pack: the host picks images on their own phone. They're shrunk,
+      kept in this browser only (IndexedDB), and sent over the game link only
+      to players in the lobby who are allowed to see that character.
+   2) Site folder: image files in /pics named after a character are used
+      automatically (the owner decides what goes there).
+   ===================================================================== */
+UI.hImgs = {};
+const HD_PACK = { map: {}, ver: {}, loaded: null };
+const HD_SITE = { map: {}, loaded: null };
+const HD_SENT = new WeakMap();
+const HD_BY_NAME = {}; HD_CH.forEach(c => { HD_BY_NAME[c.n] = c; });
+const HD_IMG_EXT = /\.(jpe?g|png|webp|gif|avif|svg)$/i;
+
+function hdDb(){
+  return hdDb.p || (hdDb.p = new Promise((res, rej) => {
+    const q = indexedDB.open('sbeans-pics', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('pics');
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => { hdDb.p = null; rej(q.error); };
+  }));
+}
+function hdStore(mode, fn){
+  return hdDb().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('pics', mode), req = fn(tx.objectStore('pics'));
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = tx.onabort = () => rej(tx.error);
+  }));
+}
+function hdPackLoad(){
+  return HD_PACK.loaded || (HD_PACK.loaded = hdDb().then(db => new Promise(res => {
+    const map = {}, cur = db.transaction('pics', 'readonly').objectStore('pics').openCursor();
+    cur.onsuccess = () => { const k = cur.result; if (!k) { HD_PACK.map = Object.assign(map, HD_PACK.map); return res(); } const c = HD_BY_NAME[k.key]; if (c && typeof k.value === 'string') map[c.i] = k.value; k.continue(); };
+    cur.onerror = () => res();
+  })).catch(() => {}));
+}
+// which files are in the site's /pics folder? On GitHub Pages ask GitHub; elsewhere read pics/list.json
+function hdSiteLoad(){
+  return HD_SITE.loaded || (HD_SITE.loaded = (async () => {
+    let names = [];
+    const gh = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i), repo = location.pathname.split('/').filter(Boolean)[0];
+    if (gh && repo) {
+      try { const r = await fetch(`https://api.github.com/repos/${gh[1]}/${repo}/contents/pics`); if (r.ok) names = (await r.json()).filter(f => f && f.type === 'file').map(f => f.name); } catch (e) {}
+    }
+    if (!names.length) {
+      try { const r = await fetch('pics/list.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (Array.isArray(j)) names = j.map(String); } } catch (e) {}
+    }
+    names.filter(n => HD_IMG_EXT.test(n)).forEach(n => { const c = hdMatchFile(n); if (c && !HD_SITE.map[c.i]) HD_SITE.map[c.i] = 'pics/' + encodeURIComponent(n); });
+  })());
+}
+// "Sonic.jpg", "judy-hopps (1).png", "SpongeBob_SquarePants.webp" -> the character
+function hdMatchFile(name){
+  const base = String(name).replace(/\.[a-z0-9]+$/i, '').replace(/\(\d+\)/g, ' ').replace(/[_+.\-]+/g, ' ').replace(/\s\d+\s*$/, ' ');
+  const ns = hdNorm(base).replace(/ /g, ''); if (!ns) return null;
+  return HD_CH.find(c => hdNorm(c.n).replace(/ /g, '') === ns)
+      || HD_CH.find(c => c.acc.some(a => a.replace(/ /g, '') === ns))
+      || HD_CH.find(c => hdMatch(base, c)) || null;
+}
+const hdImgRef = i => HD_PACK.map[i] ? '#' + i : (HD_SITE.map[i] || null);
+const hdPicSet = () => new Set([...Object.keys(HD_PACK.map), ...Object.keys(HD_SITE.map)].map(Number));
+function hdPkCount(){ const el = $('#pkN'); if (el) el.textContent = hdPicSet().size; }
+
+/* the emoji, covered by the real picture once it has arrived */
+function hdImgSrc(c){
+  if (!c || !c.img) return '';
+  if (c.img[0] !== '#') return c.img;
+  const k = c.img.slice(1); return UI.hImgs[k] || (H.S && HD_PACK.map[k]) || '';
+}
+function hdFace(c){
+  if (!c) return '❓';
+  if (!c.img) return esc(c.e);
+  const src = hdImgSrc(c), k = c.img[0] === '#' ? c.img.slice(1) : '';
+  return `<span class="em">${esc(c.e)}</span><img alt=""${k ? ` data-k="${k}"` : ''}${src ? ` src="${esc(src)}"` : ''} onerror="this.removeAttribute('src')">`;
+}
+const hdThumb = c => `<span class="hthumb${c && c.img ? ' pic' : ''}">${hdFace(c)}</span>`;
+
+/* host: send pack pictures along with a view, only for characters that view shows (once per connection) */
+function hdSendImgs(c, v){
+  const cast = v.r && v.r.cast; if (!cast) return;
+  let sent = HD_SENT.get(c); if (!sent) HD_SENT.set(c, sent = new Set());
+  for (const id in cast) {
+    const ref = cast[id] && cast[id].img; if (!ref || ref[0] !== '#') continue;
+    const k = ref.slice(1), d = HD_PACK.map[k], tag = k + '.' + (HD_PACK.ver[k] || 0);
+    if (!d || sent.has(tag)) continue;
+    c.send({ t: 'img', k, d }); sent.add(tag);
+  }
+}
+/* player: a picture arrived from the host */
+function hdImg(k, d){
+  if (typeof d !== 'string' || !/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d) || d.length > 700000) return;
+  k = String(k).replace(/\D/g, ''); if (!k) return;
+  UI.hImgs[k] = d;
+  $$(`img[data-k="${k}"]`).forEach(el => { el.src = d; });
+}
+
+/* shrink a picture so it's quick to send (max 360px, JPEG) */
+async function hdShrink(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+    const w0 = img.naturalWidth || 360, h0 = img.naturalHeight || 360, s = Math.min(1, 360 / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+    return cv.toDataURL('image/jpeg', .82);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function hdImport(files, forceI, onStep){
+  await hdPackLoad();
+  const miss = [], added = [];
+  for (let j = 0; j < files.length; j++) {
+    const f = files[j]; if (onStep) onStep(j + 1, files.length);
+    const c = forceI != null ? HD_CH[forceI] : hdMatchFile(f.name);
+    if (!c) { miss.push(f.name); continue; }
+    try {
+      const d = await hdShrink(f);
+      await hdStore('readwrite', s => s.put(d, c.n));
+      HD_PACK.map[c.i] = d; HD_PACK.ver[c.i] = (HD_PACK.ver[c.i] || 0) + 1; added.push(c.n);
+    } catch (e) { miss.push(f.name); }
+  }
+  return { added, miss };
+}
+async function hdPackDel(i){
+  const c = HD_CH[i]; if (!c) return;
+  await hdStore('readwrite', s => s.delete(c.n)); delete HD_PACK.map[i];
+}
+
+/* host: the picture pack screen */
+async function hdPackSheet(){
+  await Promise.all([hdPackLoad(), hdSiteLoad()]);
+  const st = { q: '', f: 'all' };
+  sheet(`<h2>🖼️ Picture pack</h2>
+    <p class="small">Real pictures for Bean Heads. They stay on <b>this phone</b> and only go to the players in your lobby while you play. Nothing gets uploaded to the website.</p>
+    <div class="card small center" id="pkStat" style="margin:10px 0"></div>
+    <label class="btn full pink">📂 Add pictures (pick lots at once)<input type="file" accept="image/*" multiple hidden id="pkFiles"></label>
+    <p class="small muted">Name the files after the characters, like <b>Sonic.jpg</b> or <b>judy-hopps.png</b>, and they get matched automatically. Picture with a random name? Find the character below and tap 📷.</p>
+    <div id="pkLog" class="small"></div>
+    <input id="pkQ" placeholder="🔎 Search characters…" autocomplete="off" style="margin-top:12px">
+    <div class="seg" id="pkF" style="margin-top:8px"><button data-f="all" class="on">All</button><button data-f="have">🖼️ Have one</button><button data-f="miss">Missing</button></div>
+    <div class="pklist" id="pkList"></div>
+    <button class="btn full red" id="pkClear" style="margin-top:14px">🗑 Remove all pictures from this phone</button>`);
+  const after = () => { hdPkCount(); if (H.S) queueBroadcast(); draw(); };
+  const log = h => { const el = $('#pkLog'); if (el) el.innerHTML = h; };
+  const report = r => log(`${r.added.length ? `✅ Added <b>${r.added.length}</b>: ${r.added.slice(0, 8).map(esc).join(', ')}${r.added.length > 8 ? '…' : ''}` : ''}${r.miss.length ? `<br>❓ Couldn’t tell who ${r.miss.length > 1 ? 'these are' : 'this is'}: ${r.miss.slice(0, 8).map(esc).join(', ')}${r.miss.length > 8 ? '…' : ''}. Rename the file to the character’s name, or use 📷 below.` : ''}`);
+  function draw(){
+    const pics = hdPicSet(), q = hdNorm(st.q), nMine = Object.keys(HD_PACK.map).length, nSite = Object.keys(HD_SITE.map).length;
+    $('#pkStat').innerHTML = `<b>${pics.size}</b> of ${HD_CH.length} characters have a picture<br><span class="muted">${nMine} on this phone · ${nSite} in the website’s pics folder</span>`;
+    let list = HD_CH.slice().sort((a, b) => a.n.localeCompare(b.n));
+    if (st.f === 'have') list = list.filter(c => pics.has(c.i)); else if (st.f === 'miss') list = list.filter(c => !pics.has(c.i));
+    if (q) list = list.filter(c => hdNorm([c.n, c.f].concat(c.al).join(' ')).includes(q));
+    const shown = list.slice(0, 80);
+    let h = shown.map(c => {
+      const mine = !!HD_PACK.map[c.i], site = !!HD_SITE.map[c.i], ci = hdCh(c.i);
+      return `<div class="pkrow">${hdThumb(ci)}<div class="grow"><b>${esc(c.n)}</b><div class="small muted">${esc(c.f)}${site ? ' · 🌐 website picture' : ''}</div></div>
+        <label class="btn sm white">📷 ${mine ? 'Change' : 'Add'}<input type="file" accept="image/*" hidden data-pi="${c.i}"></label>${mine ? `<button class="btn sm red" data-pdel="${c.i}" title="Remove">✕</button>` : ''}</div>`;
+    }).join('');
+    if (!shown.length) h = '<p class="muted center">No characters here.</p>';
+    else if (list.length > shown.length) h += `<p class="small muted center">…and ${list.length - shown.length} more. Search to find them.</p>`;
+    $('#pkList').innerHTML = h;
+    $$('#pkList [data-pi]').forEach(inp => inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      report(await hdImport([f], +inp.dataset.pi)); sfx('pop'); after();
+    });
+    $$('#pkList [data-pdel]').forEach(b => b.onclick = async () => { await hdPackDel(+b.dataset.pdel); sfx('click'); after(); });
+  }
+  $('#pkFiles').onchange = async e => {
+    const files = [...(e.target.files || [])]; e.target.value = ''; if (!files.length) return;
+    const r = await hdImport(files, null, (j, n) => log(`⏳ Adding ${j}/${n}…`));
+    report(r); sfx(r.added.length ? 'loot' : 'buzz'); after();
+  };
+  $('#pkQ').oninput = e => { st.q = e.target.value; draw(); };
+  $$('#pkF button').forEach(b => b.onclick = () => { st.f = b.dataset.f; $$('#pkF button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  $('#pkClear').onclick = async () => {
+    if (!(await ask('Remove all pictures?', 'This deletes every picture saved on this phone. Website pictures stay.', '🗑 Remove all', 'Keep them'))) { hdPackSheet(); return; }
+    await hdStore('readwrite', s => s.clear()); HD_PACK.map = {}; hdPkCount(); if (H.S) queueBroadcast(); hdPackSheet();
+  };
+  draw();
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#pkBtn')) { sfx('pop'); hdPackSheet(); } });

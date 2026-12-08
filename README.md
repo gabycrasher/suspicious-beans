@@ -27,13 +27,17 @@ A "who am I?" game with its own TV game-show look, unlocked by its own admin pas
 - **Same room:** after reading the clue, tap Ready and put your phone on your forehead, screen facing out. Your phone shows your character, whose turn it is, and the stopwatch. On your turn, ask yes/no questions out loud. When you've said it, tap "I got it": the clock stops, you see your character, and you tap Finish (or "I was wrong").
 - **Online:** you see everyone's character except your own. On your turn, type yes/no questions (the others tap Yes, No or Sort of) and type your guess. Small typos are accepted. A correct guess stops the clock; a wrong one adds 10 seconds.
 - Loot stays rare: only the round winner earns a ⭐ (3 ⭐ = a loot box), plus a 10% surprise drop. Bean Heads perks include First Letter, Name Counter, Where From?, Head Start, Big Rewind, Bonus Clue and Time Warp.
-- Characters are shown as emoji + name cards. No official character artwork is used or hosted.
+- Characters show as an emoji + name card unless they have a picture. Pictures can come from two places:
+  - **🖼️ Picture pack** (button in a Bean Heads lobby): the host picks pictures on their own phone, one at a time or lots at once (files named after the character are matched automatically). They're shrunk, saved only in that phone's browser, and sent over the game link only to players in the lobby, and only to those allowed to see that character (never your own character in Online mode). Nothing is uploaded to the site.
+  - **`pics/` folder** in this repo: image files named after a character are picked up automatically. Anything here is public; see `pics/README.md`.
+  - The host can turn on **Only deal characters that have a picture**.
 
 ## Files
 - `index.html`: layout and styles
 - `game.js`: game logic, networking, original bean art and sounds
 - `questions.js`: question pairs and dares
 - `characters.js`: the Bean Heads character list (names, aliases, emoji, true traits)
-- `heads.js`: the Bean Heads game (host logic and screens)
+- `heads.js`: the Bean Heads game (host logic, screens, picture pack)
+- `pics/`: optional public character pictures for Bean Heads (see `pics/README.md`)
 
-All art, sounds and questions are original. Character names belong to their owners; Bean Heads only uses names and emoji.
+All bean art, sounds and questions are original. Characters belong to their owners; the repo ships only names and emoji, and any pictures are added by whoever runs the game.

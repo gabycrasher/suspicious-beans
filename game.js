@@ -466,6 +466,7 @@ function applySettings(s){
   if (s.imps === 'auto' || [1,2,3,4].includes(+s.imps)) st.imps = s.imps === 'auto' ? 'auto' : +s.imps;
   if ([1,2,3].includes(+s.every)) st.every = +s.every;
   if ([1,2,3,4,5].includes(+s.hturn)) st.hturn = +s.hturn;
+  if (typeof s.hpics === 'boolean') st.hpics = s.hpics;
   if ('dares' in s) st.dares = !!s.dares;
   if ('hostPlays' in s) st.hostPlays = !!s.hostPlays;
   if ('room' in s) st.room = !!s.room;
@@ -684,7 +685,8 @@ function broadcast(){
   const now = Date.now();
   for (const pid of S.order) {
     if (pid === S.hostPid) continue;
-    const c = H.conns[pid]; if (c && c.open) { try { c.send({ t: 'view', v: viewFor(pid), now }); } catch (e) {} }
+    const c = H.conns[pid];
+    if (c && c.open) { try { const v = viewFor(pid); if (v.r && v.r.kind === 'heads') hdSendImgs(c, v); c.send({ t: 'view', v, now }); } catch (e) {} }
   }
   onView(viewFor(S.hostPid), now);
 }
@@ -873,6 +875,7 @@ function clientRecv(d){
     case 'view': onView(d.v, d.now); break;
     case 'ping': if (!H.S) send({ t: 'pong' }); break;
     case 'fx': onFx(d); break;
+    case 'img': if (typeof hdImg === 'function') hdImg(d.k, d.d); break;
     case 'kicked': leaveRoom(); render(); modalMsg('👢 You got kicked!', 'The host booted you out of the lobby.'); sfx('sad'); break;
     case 'ended': leaveRoom(); render(); modalMsg('🚪 Lobby closed', 'The host ended the lobby and signed everyone out. Thanks for playing!'); sfx('ding'); break;
     case 'bye': leaveRoom(); render(); break;
@@ -922,7 +925,7 @@ function setMode(m){
   document.body.dataset.mode = m;
   document.body.classList.toggle('mature', m === 'mature'); document.body.classList.toggle('family', m !== 'mature'); document.body.classList.toggle('heads', m === 'heads');
   document.title = m === 'mature' ? 'Suspicious Beans: After Dark 🌶️' : m === 'heads' ? 'Bean Heads 🧠' : 'Suspicious Beans 🫘';
-  if (m === 'heads' && typeof hdFonts === 'function') hdFonts();
+  if (m === 'heads' && typeof hdEnter === 'function') hdEnter();
   const tc = $('meta[name=theme-color]'); if (tc) tc.content = THEME_COL[m] || THEME_COL.family;
   const items = m === 'mature' ? ['🌶️','💋','🔥','🍒','🍑','😈','🥂','💦'] : m === 'heads' ? ['🧠','❓','🤔','🎭','⭐','🎮','🎬','📚'] : null;
   let h = '';
@@ -1076,7 +1079,7 @@ function drawLobby(){
     $('#startBtn').onclick = () => { sfx('pop'); send({ t: 'start' }); };
     $('#endBtn').onclick = confirmEnd;
     const val = id => $(id) ? $(id).value : undefined;
-    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: val('#sDisc'), imps: val('#sImps'), hturn: val('#sTurn'), lvl: val('#sLvl'), every: val('#sEvery'), dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
+    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: val('#sDisc'), imps: val('#sImps'), hturn: val('#sTurn'), hpics: $('#sPics') ? $('#sPics').checked : undefined, lvl: val('#sLvl'), every: val('#sEvery'), dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
     $$('#settings select, #settings input').forEach(el => el.onchange = () => sendSet());
     $$('#sRoom button').forEach(b => b.onclick = () => { sendSet({ room: b.dataset.v === '1' }); sfx('click'); });
   } else $('#leaveBtn').onclick = async () => { if (await ask('Leave the lobby?', 'You can rejoin with the room password.', '🚪 Leave', 'Stay')) { send({ t: 'leave' }); setTimeout(() => { leaveRoom(); render(); }, 300); } };
