@@ -42,7 +42,7 @@ All assignments are validated against their clue before a round starts. If a sma
 ## Files
 - `index.html`: layout and styles
 - `game.js`: game logic, networking, original bean art and sounds
-- `questions.js`: question pairs and dares
+- `questions.js`: question pairs and dares (family, 18+, and Bean Heads lists)
 - `characters.js`: the Bean Heads character list (names, aliases, emoji, true traits)
 - `heads.js`: the Bean Heads game (host logic, screens, picture pack)
 - `pics/`: optional public character pictures for Bean Heads (see `pics/README.md`)

@@ -209,9 +209,10 @@ function hdToRes(){
   let dare = null;
   if (S.settings.dares && rank.length > 1) {
     const fails = rank.filter(x => !x.ok);
-    // skip the Suspicious Beans dares that talk about votes, imposters or the next question
-    const pool = window.DARES.family.filter(x => !/vot|imposter|next question/i.test(x));
-    dare = { pid: fails.length ? pick(fails).pid : rank[rank.length - 1].pid, text: pick(pool.length ? pool : window.DARES.family) };
+    // Bean Heads has its own dares; if they're missing, use the family dares that don't talk about votes, imposters or questions
+    const D = window.DARES || {};
+    const pool = (D.heads && D.heads.length) ? D.heads : (D.family || []).filter(x => !/vot|imposter|next question/i.test(x));
+    if (pool.length) dare = { pid: fails.length ? pick(fails).pid : rank[rank.length - 1].pid, text: pick(pool) };
   }
   /* loot stays rare: only the round winner earns a star (3 stars = guaranteed loot box) + a 10% surprise drop */
   r.stars = {}; r.drops = {};

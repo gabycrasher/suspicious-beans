@@ -319,7 +319,7 @@ mature: [
 window.DARES = {
 family: [
 "Do your best chicken dance for 10 seconds 🐔",
-"Talk like a pirate until the next round 🏴‍☠️",
+"Hold an egg for the whole of the next round 🥚",
 "The group picks your new nickname for the rest of the game",
 "Do 10 jumping jacks while singing Happy Birthday",
 "Speak only in questions until the next round ❓",
@@ -347,7 +347,14 @@ family: [
 "Swap seats with the round winner",
 "Use a sock as a hand puppet until next round 🧦",
 "Explain why you're innocent… in interpretive dance",
-"Give the person who voted for you a high five and say 'well played'"
+"Give the person who voted for you a high five and say 'well played'",
+"Balance a spoon on your nose for 10 seconds 🥄",
+"Hold an ice cube until it melts 🧊",
+"Wear your shirt inside out for the whole next round 👕",
+"Keep one hand on your head for the whole next round",
+"Say \"banana\" at the end of every sentence until the next round 🍌",
+"Wear a bowl or pot on your head for the next round 🥣",
+"Bite a lemon slice and keep a straight face 🍋"
 ],
 mature: [
 "Take a sip 🍺",
@@ -379,6 +386,26 @@ mature: [
 "Do your best fake orgasm noise — or take a shot 😳",
 "Let the group pick a flirty emoji for you to send to your 5th contact — or drink twice",
 "Show everyone your most-used emoji and explain yourself 🍆",
-"Do a 10-second lap dance… on an empty chair 🪑"
+"Do a 10-second lap dance… on an empty chair 🪑",
+"Text your ex — the group picks the message 📱",
+"Call a random contact of the opposite sex and keep calling until someone picks up 📞",
+"Text a random number — the group picks the message 📲",
+"Text \"U up? 👀\" to the 7th person in your contacts",
+"Send your crush a voice note of you singing a love song 🎶",
+"Call a random contact, say your best pickup line, then hang up 📞",
+"Set your WhatsApp status to \"Single and ready to mingle 💘\" for an hour",
+"Text the last person you texted \"I can't stop thinking about you\", and don't explain for 10 minutes",
+"Let the group pick your WhatsApp profile picture for 24 hours",
+"Read your last chat with your ex out loud 😬"
+],
+/* Bean Heads has its own dares (the slowest bean gets one) */
+heads: [
+"Act out your character with no words for 20 seconds while everyone guesses 🎭",
+"Next round, answer everyone's questions in your character's voice",
+"Hop on one foot during your whole next turn",
+"Say \"banana\" at the end of every sentence until the next round 🍌",
+"Keep one hand on your head for the whole next round",
+"Call your 3rd most recent contact and sing them Happy Birthday, even if it isn't their birthday 🎂",
+"Do 5 push-ups or 10 squats 💪"
 ]
 };
