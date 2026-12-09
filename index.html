@@ -371,8 +371,11 @@ body.family .lvlbadge{background-image:linear-gradient(180deg,rgba(255,255,255,.
 
 /* home */
 body.family .mascots{position:relative;isolation:isolate}
-body.family .mascots::before{content:'';position:absolute;left:50%;top:56%;width:360px;height:360px;margin:-180px 0 0 -180px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(rgba(255,210,63,.42) 0 9deg,transparent 9deg 18deg);-webkit-mask:radial-gradient(circle,#000 22%,transparent 66%);mask:radial-gradient(circle,#000 22%,transparent 66%);animation:famSun 50s linear infinite}
-@keyframes famSun{to{transform:rotate(1turn)}}
+/* The sunburst spins its rays, not its box: a rotating 360px square sticks out past a phone's edge, which made
+   phones zoom the page in and out and the host login box drift. Sized to fit narrow screens too. */
+@property --famA{syntax:'<angle>';inherits:false;initial-value:0deg}
+body.family .mascots::before{content:'';position:absolute;left:50%;top:56%;width:min(360px,100vw);height:min(360px,100vw);transform:translate(-50%,-50%);z-index:-1;border-radius:50%;background:repeating-conic-gradient(from var(--famA,0deg),rgba(255,210,63,.42) 0 9deg,transparent 9deg 18deg);-webkit-mask:radial-gradient(circle,#000 22%,transparent 66%);mask:radial-gradient(circle,#000 22%,transparent 66%);animation:famSun 50s linear infinite}
+@keyframes famSun{to{--famA:1turn}}
 body.family .tagline{background:#fff;box-shadow:0 4px 0 var(--ink),0 10px 20px -8px rgba(43,29,58,.3)}
 body.family .avbtn{background:linear-gradient(180deg,#e9f6ff,#fff)}
 
