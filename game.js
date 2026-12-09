@@ -312,7 +312,9 @@ function hostStart(mode, saved){
   H.S.players[ME.pid].online = true;
   for (const id of H.S.order) if (id !== ME.pid) H.S.players[id].online = false;
   H.resumed = !!saved; H.tries = 0;
+  const freshRound = saved && H.S.mode === 'heads' && hdCheckSavedRound(H.S);
   setMode(H.S.mode);
+  if (freshRound) setTimeout(() => toast('The character collection changed. Start a new round from the lobby.'), 500);
   openHostPeer();
   clearInterval(H.tick); H.tick = setInterval(hostTick, 500);
   wake();
@@ -467,6 +469,10 @@ function applySettings(s){
   if ([1,2,3].includes(+s.every)) st.every = +s.every;
   if ([1,2,3,4,5].includes(+s.hturn)) st.hturn = +s.hturn;
   if (typeof s.hpics === 'boolean') st.hpics = s.hpics;
+  if (S.mode === 'heads' && s.hcategories && typeof s.hcategories === 'object') {
+    st.hcategories = st.hcategories || {};
+    for (const key of Object.keys(HD_CATEGORIES)) if (typeof s.hcategories[key] === 'boolean') st.hcategories[key] = s.hcategories[key];
+  }
   if ('dares' in s) st.dares = !!s.dares;
   if ('hostPlays' in s) st.hostPlays = !!s.hostPlays;
   if ('room' in s) st.room = !!s.room;
@@ -1079,7 +1085,7 @@ function drawLobby(){
     $('#startBtn').onclick = () => { sfx('pop'); send({ t: 'start' }); };
     $('#endBtn').onclick = confirmEnd;
     const val = id => $(id) ? $(id).value : undefined;
-    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: val('#sDisc'), imps: val('#sImps'), hturn: val('#sTurn'), hpics: $('#sPics') ? $('#sPics').checked : undefined, lvl: val('#sLvl'), every: val('#sEvery'), dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
+    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: val('#sDisc'), imps: val('#sImps'), hturn: val('#sTurn'), hcategories: V.mode === 'heads' ? Object.fromEntries(Array.from($$('[data-hcategory]'), el => [el.dataset.hcategory, el.checked])) : undefined, lvl: val('#sLvl'), every: val('#sEvery'), dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
     $$('#settings select, #settings input').forEach(el => el.onchange = () => sendSet());
     $$('#sRoom button').forEach(b => b.onclick = () => { sendSet({ room: b.dataset.v === '1' }); sfx('click'); });
   } else $('#leaveBtn').onclick = async () => { if (await ask('Leave the lobby?', 'You can rejoin with the room password.', '🚪 Leave', 'Stay')) { send({ t: 'leave' }); setTimeout(() => { leaveRoom(); render(); }, 300); } };
@@ -1109,6 +1115,10 @@ function patchLobby(){
   $('#lvlNext').innerHTML = `Next round: <b>LEVEL ${V.level}</b> · ${lvlName(V.level)} ${lvlEmoji(V.level)}`;
   if ($('#score')) $('#score').innerHTML = scoreHTML();
   if (V.isHost) {
+    if (heads) {
+      $$('[data-hcategory]').forEach(el => { el.checked = (V.set.hcategories || {})[el.dataset.hcategory] !== false; });
+      hdPkCount();
+    }
     if ($('#sImps')) $('#sImps').value = String(V.set.imps); $('#sLvl').value = String(V.level);
     const n = playing.filter(p => p.on && (p.pid !== V.hostPid || V.set.hostPlays)).length;
     $('#startBtn').disabled = n < need;

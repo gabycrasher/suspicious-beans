@@ -22,13 +22,19 @@ Object.assign(PERKS, {
 });
 
 /* ---------------- characters ---------------- */
-const HD_SRC_T = ['game', 'book', 'comic', 'anime', 'myth', 'person'];
+const HD_SRC_T = ['game', 'book', 'comic', 'anime', 'myth', 'person', 'film', 'tv', 'cartoon'];
+const HD_CATEGORIES = { anime: 'Anime', game: 'Video games', book: 'Books', cartoon: 'Cartoons & animated movies' };
+const HD_CARTOONS = new Set(window.CARTOON_FRANCHISES || []);
 const HD_CH = (window.CHARS || []).map((s, i) => {
-  const [n, al, e, src, tier, tr, f] = String(s).split('|');
+  const [n, al, e, src, tier, tr, f] = String(s || '').split('|');
   const traits = (tr || '').split(/\s+/).filter(t => t && window.TRAITS[t]);
   if (HD_SRC_T.includes(src) && !traits.includes(src)) traits.push(src);
-  return { i, n, al: (al || '').split(',').map(x => x.trim()).filter(Boolean), e: e || '❓', src, tier: +tier || 1, traits, f: f || n };
+  if (HD_CARTOONS.has(f) && !traits.includes('cartoon')) traits.push('cartoon');
+  const categories = Object.keys(HD_CATEGORIES).filter(k => traits.includes(k));
+  return { i, n, al: (al || '').split(',').map(x => x.trim()).filter(Boolean), e: e || '❓', src, tier: +tier || 1, traits, categories, f: f || n };
 });
+const hdAllowed = (c, categories = {}) => !!c && !!c.n && c.categories.every(k => categories[k] !== false);
+const hdEligiblePics = (categories = {}) => new Set([...hdPicSet()].filter(i => hdAllowed(HD_CH[i], categories)));
 const hdNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ')
   .replace(/[^a-z0-9 ]+/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
 /* accepted answers: full name, aliases, and any name word of 4+ letters that no other character shares */
@@ -86,6 +92,7 @@ function hdPickGroup(pool, k, usedT){
    so every character you see in the round fits your clue. Only if no fact fits everyone (very big groups) are
    players split into as few groups as possible, each with its own clue. recentT = clues from the last rounds. */
 function hdBuildCast(pids, level, recent, pics, recentT){
+  if (pids.length < 2 || new Set(pids).size !== pids.length) return null;
   const maxT = [1, 1, 2, 3, 3][level - 1] || 1, minT = level >= 5 ? 2 : 1;
   const ids = shuffle(pids);
   // Relax difficulty and recent rules before trying another pictured identity.
@@ -111,6 +118,29 @@ function hdBuildCast(pids, level, recent, pics, recentT){
   }
   return null;
 }
+// Validate the actual assignments before starting: every player gets one unique picture,
+// and every member of each clue group really has that group's trait.
+function hdValidDeal(deal, pids, pics){
+  if (!deal || Object.keys(deal.cast).length !== pids.length || new Set(Object.values(deal.cast)).size !== pids.length) return false;
+  const seen = new Set();
+  for (const [gi, g] of deal.groups.entries()) {
+    if (g.ids.length < 2 || !window.TRAITS[g.t]) return false;
+    for (const id of g.ids) {
+      const c = HD_CH[deal.cast[id]];
+      if (!pids.includes(id) || seen.has(id) || deal.grp[id] !== gi || !c || !pics.has(c.i) || !c.traits.includes(g.t)) return false;
+      seen.add(id);
+    }
+  }
+  return seen.size === pids.length;
+}
+function hdCheckSavedRound(S){
+  if (!S.r || S.r.kind !== 'heads' || S.phase === 'lobby') return false;
+  const allowed = new Set(HD_CH.filter(c => hdAllowed(c, S.settings.hcategories)).map(c => c.i));
+  if (hdValidDeal(S.r, S.r.players, allowed)) return false;
+  S.r = null; S.phase = 'lobby';
+  S.order.forEach(id => { S.players[id].waiting = false; });
+  return true;
+}
 
 /* =====================================================================
    HOST
@@ -121,9 +151,9 @@ function hdStart(){
   const parts = S.order.filter(id => { const q = S.players[id]; return q.online && !q.spec && !(id === S.hostPid && !S.settings.hostPlays); });
   if (parts.length < 2) { fxTo(S.hostPid, { kind: 'toast', msg: 'You need at least 2 beans online to play 🧠' }); queueBroadcast(); return false; }
   const level = nextLevel(S), room = !!S.settings.room;
-  const pics = hdPicSet();
+  const pics = hdEligiblePics(S.settings.hcategories);
   const deal = pics.size >= parts.length ? hdBuildCast(parts, level, S.usedCh || [], pics, S.usedT || []) : null;
-  if (!deal) { fxTo(S.hostPid, { kind: 'toast', msg: 'Not enough pictured identities share a clue for this group. Add more pictures or use fewer players.', big: true }); return false; }
+  if (!hdValidDeal(deal, parts, pics)) { fxTo(S.hostPid, { kind: 'toast', msg: 'Not enough included characters share a clue for this group. Enable more categories, add pictures, or use fewer players.', big: true }); return false; }
   const { cast, grp, groups } = deal;
   S.usedCh = (S.usedCh || []).concat(Object.values(cast)).slice(-150);
   S.usedT = (S.usedT || []).concat(groups.map(g => g.t)).slice(-4);     // try not to repeat the last few clues
@@ -365,7 +395,7 @@ function hdClueHTML(small){
   const r = V.r, g = r.groups[r.grp[ME.pid]]; if (!g) return '';
   const mates = g.ids.filter(id => id !== ME.pid), all = g.ids.length >= r.order.length;
   const lead = g.people ? (mates.length > 1 ? `All ${mates.length + 1} identities` : 'Both identities') : (mates.length > 1 ? `All ${mates.length + 1} of your characters` : 'Both your characters');
-  const who = all && mates.length > 1 ? 'Everyone in this round has the same clue' : `Linked with <b>${mates.map(id => esc(P(id).name)).join(' & ')}</b>`;
+  const who = all && mates.length > 1 ? 'Everyone in this round has the same clue' : `Linked with <b>${mates.map(id => esc(P(id).name)).join(' & ')}</b>${all ? '' : ' · this clue applies only to your group'}`;
   return `<p${small ? ' class="small"' : ' style="font-size:18px"'}>🤝 ${who}</p>
     <div class="clue${small ? ' sm' : ''}">${lead} <b>${esc(g.t)}</b></div>`;
 }
@@ -393,7 +423,7 @@ function hdCardHTML(pid, o = {}){
   const r = V.r, c = r.cast[pid], p = P(pid), res = r.res[pid], me = pid === ME.pid;
   return `<div class="hcard${me && !c ? ' me' : ''}${o.turn ? ' turn' : ''}${o.big ? ' big' : ''}"${c ? ` style="--src:${HD_SRC_COL[c.s] || '#3a4bb8'}"` : ''}>${res ? `<span class="chip hr">${res.ok ? '✅ ' + fmtMs(res.t) : '😅'}</span>` : ''}${c ? `<span class="hsrc">${HD_SRC_TAG[c.s] || ''}</span>` : ''}
     <div class="he${c && c.img ? ' pic' : ''}">${c ? hdFace(c) : '?'}</div><div class="hn">${c ? esc(c.n) : me ? 'You' : '???'}</div><div class="hf">${c ? (c.f === c.n ? '' : esc(c.f)) : me ? 'that’s you, no peeking!' : ''}</div>
-    <div class="who">${beanSVG(p.av)}<span>${esc(p.name)}${me ? ' (you)' : ''}</span></div></div>`;
+    <div class="who">${beanSVG(p.av)}<span>${esc(p.name)}${me ? ' (you)' : ''}</span></div>${r.groups.length > 1 ? `<div class="hgroup">Group ${r.grp[pid] + 1}${r.grp[pid] === r.grp[ME.pid] ? ' · your clue' : ' · different clue'}</div>` : ''}</div>`;
 }
 function hdGridHTML(){ const tp = V.phase === 'hplay' ? hdTurnPid() : null; return V.r.order.map(pid => hdCardHTML(pid, { turn: pid === tp })).join(''); }
 function hdWaitNote(){ const me = V.me; return me.wait ? 'You joined mid-round — you’re in the next one!' : me.spec ? '' : V.isHost && !V.set.hostPlays ? 'You’re just hosting this round.' : 'Sit tight.'; }
@@ -541,6 +571,11 @@ function hdSettingsHTML(){
     <label>📈 Difficulty now<select id="sLvl">${[1,2,3,4,5].map(l => `<option value="${l}" ${V.level == l ? 'selected' : ''}>Level ${l} — ${lvlName(l)} ${lvlEmoji(l)}</option>`).join('')}</select></label>
     <label>⬆️ Level up every<select id="sEvery">${[1,2,3].map(n => `<option value="${n}" ${s.every == n ? 'selected' : ''}>${n} round${n > 1 ? 's' : ''}</option>`).join('')}</select></label>
   </div>
+  <fieldset class="hcategories"><legend>Characters to include</legend>
+    <p class="small muted" id="hCategoryHelp">Uncheck a category to remove it. If a character belongs to two categories, both must be checked.</p>
+    <div class="hcategory-grid">${Object.entries(HD_CATEGORIES).map(([key, label]) => `<label class="tog"><input type="checkbox" data-hcategory="${key}" aria-describedby="hCategoryHelp" ${(s.hcategories || {})[key] !== false ? 'checked' : ''}> ${label}</label>`).join('')}</div>
+    <p class="small"><b id="hEligibleCount">${hdEligiblePics(s.hcategories).size}</b> pictured identities included. Famous people and live-action characters remain available.</p>
+  </fieldset>
   <button type="button" class="btn full blue" id="pkBtn" style="margin-top:12px">🖼️ Picture pack · <span id="pkN">${hdPicSet().size}</span> pictures</button>
   <p class="small muted">Every Bean Heads identity has a real picture. Add more in the picture pack.</p>
   <label class="tog"><input type="checkbox" id="sDares" ${s.dares ? 'checked' : ''}> 🎲 Slowest bean gets a dare</label>
@@ -608,7 +643,7 @@ UI.hImgs = {};
 const HD_PACK = { map: {}, ver: {}, loaded: null };
 const HD_SITE = { map: {}, loaded: null };
 const HD_SENT = new WeakMap();
-const HD_BY_NAME = {}; HD_CH.forEach(c => { HD_BY_NAME[c.n] = c; });
+const HD_BY_NAME = {}; HD_CH.filter(c => c.n).forEach(c => { HD_BY_NAME[c.n] = c; });
 const HD_IMG_EXT = /\.(jpe?g|png|webp|gif|avif|svg)$/i;
 
 function hdDb(){
@@ -672,7 +707,10 @@ function hdMatchFile(name){
 }
 const hdImgRef = i => HD_PACK.map[i] ? '#' + i : (HD_SITE.map[i] || null);
 const hdPicSet = () => new Set([...Object.keys(HD_PACK.map), ...Object.keys(HD_SITE.map)].map(Number));
-function hdPkCount(){ const el = $('#pkN'); if (el) el.textContent = hdPicSet().size; }
+function hdPkCount(){
+  const el = $('#pkN'); if (el) el.textContent = hdPicSet().size;
+  const count = $('#hEligibleCount'); if (count) count.textContent = hdEligiblePics(V.set.hcategories).size;
+}
 
 /* the emoji, covered by the real picture once it has arrived */
 function hdImgSrc(c){
@@ -724,7 +762,7 @@ async function hdImport(files, forceI, onStep){
   for (let j = 0; j < files.length; j++) {
     const f = files[j]; if (onStep) onStep(j + 1, files.length);
     const c = forceI != null ? HD_CH[forceI] : hdMatchFile(f.name);
-    if (!c) { miss.push(f.name); continue; }
+    if (!c || !c.n) { miss.push(f.name); continue; }
     try {
       const d = await hdShrink(f);
       await hdStore('readwrite', s => s.put(d, c.n));
@@ -757,8 +795,8 @@ async function hdPackSheet(){
   const report = r => log(`${r.added.length ? `✅ Added <b>${r.added.length}</b>: ${r.added.slice(0, 8).map(esc).join(', ')}${r.added.length > 8 ? '…' : ''}` : ''}${r.miss.length ? `<br>❓ Couldn’t tell who ${r.miss.length > 1 ? 'these are' : 'this is'}: ${r.miss.slice(0, 8).map(esc).join(', ')}${r.miss.length > 8 ? '…' : ''}. Rename the file to the character’s name, or use 📷 below.` : ''}`);
   function draw(){
     const pics = hdPicSet(), q = hdNorm(st.q), nMine = Object.keys(HD_PACK.map).length, nSite = Object.keys(HD_SITE.map).length;
-    $('#pkStat').innerHTML = `<b>${pics.size}</b> of ${HD_CH.length} characters have a picture<br><span class="muted">${nMine} on this phone · ${nSite} in the website’s pics folder</span>`;
-    let list = HD_CH.slice().sort((a, b) => a.n.localeCompare(b.n));
+    $('#pkStat').innerHTML = `<b>${pics.size}</b> of ${HD_CH.filter(c => c.n).length} characters have a picture<br><span class="muted">${nMine} on this phone · ${nSite} in the website’s pics folder</span>`;
+    let list = HD_CH.filter(c => c.n).sort((a, b) => a.n.localeCompare(b.n));
     if (st.f === 'have') list = list.filter(c => pics.has(c.i)); else if (st.f === 'miss') list = list.filter(c => !pics.has(c.i));
     if (q) list = list.filter(c => hdNorm([c.n, c.f].concat(c.al).join(' ')).includes(q));
     const shown = list.slice(0, 80);

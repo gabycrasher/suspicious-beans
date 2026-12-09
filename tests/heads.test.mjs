@@ -16,11 +16,11 @@ const ctx = {
 };
 const chars = await readFile(new URL('characters.js', root), 'utf8');
 const heads = await readFile(new URL('heads.js', root), 'utf8');
-runInNewContext(chars + '\n' + heads + '\nthis.api={HD_CH,HD_SITE,hdMatchFile,hdBuildCast,hdStart,hdView,hdFace,hdMatch,hdRecv,hdTick};', ctx);
-const { HD_CH, HD_SITE, hdMatchFile, hdBuildCast, hdStart, hdView, hdFace, hdMatch, hdRecv, hdTick } = ctx.api;
+runInNewContext(chars + '\n' + heads + '\nthis.api={HD_CH,HD_SITE,HD_CATEGORIES,hdAllowed,hdEligiblePics,hdValidDeal,hdCheckSavedRound,hdMatchFile,hdBuildCast,hdStart,hdView,hdFace,hdMatch,hdRecv,hdTick};', ctx);
+const { HD_CH, HD_SITE, HD_CATEGORIES, hdAllowed, hdEligiblePics, hdValidDeal, hdCheckSavedRound, hdMatchFile, hdBuildCast, hdStart, hdView, hdFace, hdMatch, hdRecv, hdTick } = ctx.api;
 
 test('all public picture files map uniquely to a known identity', async () => {
-  assert.equal(names.length, 154);
+  assert.equal(names.length, 224);
   assert.equal(new Set(names).size, names.length);
   assert.equal(sources.length, names.length);
   const ids = new Set();
@@ -41,7 +41,7 @@ test('all public picture files map uniquely to a known identity', async () => {
 });
 
 test('famous people join the pictured cast and accept familiar answers', () => {
-  assert.equal(HD_CH.filter(c => c.src === 'person').length, 20);
+  assert.equal(HD_CH.filter(c => c.src === 'person').length, 35);
   const beyonce = HD_CH.find(c => c.n === 'Beyoncé');
   const ronaldo = HD_CH.find(c => c.n === 'Cristiano Ronaldo');
   assert.ok(hdMatch('Beyonce', beyonce));
@@ -197,4 +197,97 @@ test('if no fact fits everyone, players split into as few clue groups as possibl
   assert.ok(deal);
   assert.equal(deal.groups.length, 2);
   for (const g of deal.groups) assert.ok(g.ids.every(id => HD_CH[deal.cast[id]].traits.includes(g.t)));
+});
+
+test('the requested people have pictures and familiar spellings work', () => {
+  for (const name of ['Jomo Kenyatta','Paul Kagame','George Washington','Abraham Lincoln','Donald Trump','Joe Biden','Bob Marley','Muhammad Ali','Michael Jordan','Martin Luther King Jr.','Tom Cruise','Nicolas Cage','Will Smith','The Weeknd','Jesus']) {
+    const c = HD_CH.find(c => c.n === name);
+    assert.ok(c && HD_SITE.map[c.i], name);
+  }
+  assert.ok(hdMatch('Nicholas Cage', HD_CH.find(c => c.n === 'Nicolas Cage')));
+  assert.ok(hdMatch('The Weekend', HD_CH.find(c => c.n === 'The Weeknd')));
+});
+
+test('removed identities cannot be imported or dealt, and stale rounds return to the lobby', () => {
+  for (const name of ['Piglet','Dobby','Ned Flanders']) {
+    assert.ok(!HD_CH.some(c => c.n === name));
+    assert.equal(hdMatchFile(name+'.webp'), null);
+    assert.ok(!names.includes(name+'.webp'));
+  }
+  const retired = HD_CH.findIndex(c => !c.n);
+  assert.ok(retired >= 0);
+  assert.equal(hdAllowed(HD_CH[retired]), false);
+  const ids = ['a','b'], deal = hdBuildCast(ids,1,[],hdEligiblePics(),[]);
+  const S = {phase:'hplay',settings:{},order:ids,players:{a:{waiting:true,score:10},b:{waiting:true,score:20}},r:{kind:'heads',players:ids,...deal}};
+  assert.equal(hdCheckSavedRound(S), false);
+  S.r.cast.a = retired;
+  assert.equal(hdCheckSavedRound(S), true);
+  assert.equal(S.phase, 'lobby'); assert.equal(S.r, null);
+  assert.equal(S.players.a.waiting, false); assert.equal(S.players.a.score, 10);
+});
+
+test('category overlaps are excluded, while famous people stay available', () => {
+  const c = name => HD_CH.find(c => c.n === name);
+  for (const name of ['Goku','Naruto','Pikachu','Charizard','Ash Ketchum']) assert.equal(hdAllowed(c(name), { anime:false }), false, name);
+  for (const name of ['Mario','Pikachu','Sonic the Hedgehog']) assert.equal(hdAllowed(c(name), { game:false }), false, name);
+  for (const name of ['Harry Potter','Winnie the Pooh','Ron Weasley']) assert.equal(hdAllowed(c(name), { book:false }), false, name);
+  for (const name of ['SpongeBob SquarePants','Fiona','Jessie','Garfield','Winnie the Pooh','Perry the Platypus']) assert.equal(hdAllowed(c(name), { cartoon:false }), false, name);
+  const off = Object.fromEntries(Object.keys(HD_CATEGORIES).map(k => [k,false]));
+  for (const name of ['Jomo Kenyatta','Jesus','The Weeknd','Walter White']) assert.ok(hdAllowed(c(name), off), name);
+  assert.ok(hdAllowed(c('Goku'), { cartoon:false }), 'anime remains its own category');
+});
+
+test('all 16 filter combinations deal valid, unique pictures for 2–16 players', () => {
+  const keys = Object.keys(HD_CATEGORIES);
+  for (let mask = 0; mask < 16; mask++) {
+    const filters = Object.fromEntries(keys.map((k,i) => [k, !!(mask & (1 << i))]));
+    const pics = hdEligiblePics(filters);
+    let recent = [];
+    for (const count of [2,3,4,5,6,7,8,12,16]) {
+      for (let level = 1; level <= 5; level++) {
+        const ids = Array.from({length:count}, (_,i) => 'p'+i);
+        const deal = hdBuildCast(ids, level, recent, pics, ['person','cartoon']);
+        assert.ok(hdValidDeal(deal, ids, pics), `mask ${mask}, ${count} players, level ${level}`);
+        assert.equal(deal.groups.length, 1, 'one shared clue with the shipped collection');
+        assert.ok(Object.values(deal.cast).every(i => hdAllowed(HD_CH[i], filters)));
+        recent = recent.concat(Object.values(deal.cast)).slice(-150);
+      }
+    }
+  }
+});
+
+test('deal validation rejects mismatched clues, duplicate pictures and wrong group membership', () => {
+  const ids = ['a','b','c'], pics = hdEligiblePics();
+  const deal = hdBuildCast(ids, 1, [], pics, []);
+  assert.ok(hdValidDeal(deal, ids, pics));
+  const copy = () => JSON.parse(JSON.stringify(deal));
+  let bad = copy(); bad.groups[0].t = 'not-a-trait'; assert.equal(hdValidDeal(bad, ids, pics), false);
+  bad = copy(); bad.cast.b = bad.cast.a; assert.equal(hdValidDeal(bad, ids, pics), false);
+  bad = copy(); bad.grp.a = 99; assert.equal(hdValidDeal(bad, ids, pics), false);
+  bad = copy(); bad.groups[0].ids[0] = 'unknown'; assert.equal(hdValidDeal(bad, ids, pics), false);
+  assert.equal(hdValidDeal(deal, ids, new Set()), false);
+  assert.equal(hdBuildCast(['a'], 1, [], pics), null);
+});
+
+test('host settings survive reload and the actual round obeys them for every player view', async () => {
+  const game = await readFile(new URL('game.js', root), 'utf8');
+  runInNewContext(game.slice(game.indexOf('function applySettings('), game.indexOf('function pickQuestion(')) + '\nthis.applySettings=applySettings;', ctx);
+  const ids = Array.from({length:16}, (_,i) => 'p'+i);
+  ctx.H.S = {mode:'heads', settings:{hostPlays:true,room:false}, order:ids, hostPid:ids[0], players:Object.fromEntries(ids.map(id=>[id,{online:true,spec:false}])), usedCh:[], phase:'lobby', round:0};
+  ctx.applySettings({hcategories:{anime:false,game:false,book:false,cartoon:false,unknown:true}});
+  ctx.H.S = JSON.parse(JSON.stringify(ctx.H.S));
+  assert.equal(ctx.H.S.settings.hcategories.unknown, undefined);
+  assert.ok(hdStart());
+  const r = ctx.H.S.r;
+  assert.ok(Object.values(r.cast).every(i => hdAllowed(HD_CH[i],ctx.H.S.settings.hcategories)));
+  for (const pid of ids) {
+    const v = {me:{},players:ids.map(pid=>({pid}))}; hdView(v,pid);
+    const g = r.groups[r.grp[pid]];
+    assert.equal(v.r.groups[r.grp[pid]].t, ctx.window.TRAITS[g.t]);
+    for (const other of ids) {
+      assert.ok(HD_CH[r.cast[other]].traits.includes(g.t));
+      if (other === pid) assert.equal(v.r.cast[other], undefined);
+      else assert.equal(v.r.cast[other].img, HD_SITE.map[r.cast[other]]);
+    }
+  }
 });

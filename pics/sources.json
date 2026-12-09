@@ -768,5 +768,355 @@
     "name": "Anya Forger",
     "file": "Anya Forger.webp",
     "source": "https://i.pinimg.com/736x/af/6f/05/af6f05f4f060c615241518fa30ca4d9d.jpg"
+  },
+  {
+    "name": "Jomo Kenyatta",
+    "file": "Jomo Kenyatta.webp",
+    "source": "https://i.pinimg.com/736x/d2/f8/05/d2f805d7d20f15aef2b675bc1c2c707e.jpg"
+  },
+  {
+    "name": "Paul Kagame",
+    "file": "Paul Kagame.webp",
+    "source": "https://i.pinimg.com/736x/08/68/77/0868770695ca2340b89e5933e8aa4c78.jpg"
+  },
+  {
+    "name": "George Washington",
+    "file": "George Washington.webp",
+    "source": "https://i.pinimg.com/736x/41/cd/53/41cd5363198c5325c4047dc50f84eae0.jpg"
+  },
+  {
+    "name": "Abraham Lincoln",
+    "file": "Abraham Lincoln.webp",
+    "source": "https://i.pinimg.com/736x/87/f7/37/87f737a5b7179c545c89db37091a269d.jpg"
+  },
+  {
+    "name": "Donald Trump",
+    "file": "Donald Trump.webp",
+    "source": "https://i.pinimg.com/736x/ae/17/d3/ae17d314a177cdf53299756a07fc1835.jpg"
+  },
+  {
+    "name": "Joe Biden",
+    "file": "Joe Biden.webp",
+    "source": "https://i.pinimg.com/736x/d8/de/29/d8de29a3a5306a91966cefc830e624d8.jpg"
+  },
+  {
+    "name": "Bob Marley",
+    "file": "Bob Marley.webp",
+    "source": "https://i.pinimg.com/736x/42/88/90/4288904e17ade8098fc4db5854186b68.jpg"
+  },
+  {
+    "name": "Muhammad Ali",
+    "file": "Muhammad Ali.webp",
+    "source": "https://i.pinimg.com/736x/ee/25/de/ee25deed6a34e7ecef7fd21248fa6457.jpg"
+  },
+  {
+    "name": "Michael Jordan",
+    "file": "Michael Jordan.webp",
+    "source": "https://i.pinimg.com/736x/10/9b/bd/109bbdfb7f27246abb308fcc93d52a7f.jpg"
+  },
+  {
+    "name": "Martin Luther King Jr.",
+    "file": "Martin Luther King Jr..webp",
+    "source": "https://i.pinimg.com/736x/5c/03/b7/5c03b7a5c8bc92b91c519f5f8ffcab83.jpg"
+  },
+  {
+    "name": "Tom Cruise",
+    "file": "Tom Cruise.webp",
+    "source": "https://i.pinimg.com/736x/fd/a6/02/fda6023531412880c13e21f863c78bae.jpg"
+  },
+  {
+    "name": "Nicolas Cage",
+    "file": "Nicolas Cage.webp",
+    "source": "https://i.pinimg.com/736x/d0/57/10/d05710388fa8db3ce8a0365ec3b75cc0.jpg"
+  },
+  {
+    "name": "Will Smith",
+    "file": "Will Smith.webp",
+    "source": "https://i.pinimg.com/736x/e3/80/dd/e380dd0f11ed5f48bd28679c2e53e174.jpg"
+  },
+  {
+    "name": "The Weeknd",
+    "file": "The Weeknd.webp",
+    "source": "https://i.pinimg.com/736x/55/4c/bb/554cbb18e867414c14ce40fd8493fb4b.jpg"
+  },
+  {
+    "name": "Jesus",
+    "file": "Jesus.webp",
+    "source": "https://i.pinimg.com/736x/6d/39/af/6d39af22826cfa9239670ca1e925b4a9.jpg"
+  },
+  {
+    "name": "Mr. Krabs",
+    "file": "Mr. Krabs.webp",
+    "source": "https://i.pinimg.com/736x/d9/76/4d/d9764d178d701a70def711909e596281.jpg"
+  },
+  {
+    "name": "Plankton",
+    "file": "Plankton.webp",
+    "source": "https://i.pinimg.com/736x/6a/7a/1c/6a7a1cc48c5b3088d0e4fa9e8d35d298.jpg"
+  },
+  {
+    "name": "Lisa Simpson",
+    "file": "Lisa Simpson.webp",
+    "source": "https://i.pinimg.com/736x/c3/a7/1a/c3a71ae9ce60fd9cd551ec8162561b94.jpg"
+  },
+  {
+    "name": "Tweety",
+    "file": "Tweety.webp",
+    "source": "https://i.pinimg.com/736x/3f/1a/41/3f1a419aa30c82777cf2b8e5143219e7.jpg"
+  },
+  {
+    "name": "Sylvester",
+    "file": "Sylvester.webp",
+    "source": "https://i.pinimg.com/736x/49/10/a3/4910a371de5e3d7c41a9b492ec938ecd.jpg"
+  },
+  {
+    "name": "Road Runner",
+    "file": "Road Runner.webp",
+    "source": "https://i.pinimg.com/736x/1c/c7/8f/1cc78f4dce26b611b7f695e6ce50f3da.jpg"
+  },
+  {
+    "name": "Wile E. Coyote",
+    "file": "Wile E. Coyote.webp",
+    "source": "https://i.pinimg.com/736x/37/ab/ae/37abaebf4b5ecae0729a6374824933e4.jpg"
+  },
+  {
+    "name": "Timon",
+    "file": "Timon.webp",
+    "source": "https://i.pinimg.com/736x/0e/1c/4f/0e1c4f2c1690f7d798e97d52acefecb2.jpg"
+  },
+  {
+    "name": "Pumbaa",
+    "file": "Pumbaa.webp",
+    "source": "https://i.pinimg.com/736x/b1/e3/6a/b1e36ad03e0a89c43ec41380f818d144.jpg"
+  },
+  {
+    "name": "Sebastian",
+    "file": "Sebastian.webp",
+    "source": "https://i.pinimg.com/736x/20/3f/7e/203f7ee4c76035442579aecd67132119.jpg"
+  },
+  {
+    "name": "The Beast",
+    "file": "The Beast.webp",
+    "source": "https://i.pinimg.com/736x/1f/e3/4a/1fe34a754641825cc1f67f4905a6b10f.jpg"
+  },
+  {
+    "name": "Maui",
+    "file": "Maui.webp",
+    "source": "https://i.pinimg.com/736x/d6/af/d5/d6afd552a4e5ad950c2cf777f71601e3.jpg"
+  },
+  {
+    "name": "Princess Jasmine",
+    "file": "Princess Jasmine.webp",
+    "source": "https://i.pinimg.com/736x/83/dd/8d/83dd8d7216eba4b4bef800bc621c4700.jpg"
+  },
+  {
+    "name": "Jafar",
+    "file": "Jafar.webp",
+    "source": "https://i.pinimg.com/736x/df/5c/6e/df5c6eddab8974949b11c63fc5a971e5.jpg"
+  },
+  {
+    "name": "Rex",
+    "file": "Rex.webp",
+    "source": "https://i.pinimg.com/736x/49/75/30/4975307a93c079f01c61f655db5db1fd.jpg"
+  },
+  {
+    "name": "Mater",
+    "file": "Mater.webp",
+    "source": "https://i.pinimg.com/736x/09/ca/d8/09cad8f88527ef4a746daa4885877893.jpg"
+  },
+  {
+    "name": "Remy",
+    "file": "Remy.webp",
+    "source": "https://i.pinimg.com/736x/33/51/e9/3351e90acaed4e4400cc651d02f1f207.jpg"
+  },
+  {
+    "name": "Dash",
+    "file": "Dash.webp",
+    "source": "https://i.pinimg.com/736x/f4/e3/0a/f4e30ae342a08d1a4908cab67ba9bef7.jpg"
+  },
+  {
+    "name": "Edna Mode",
+    "file": "Edna Mode.webp",
+    "source": "https://i.pinimg.com/736x/62/e0/6e/62e06e96826bfc502b20980f394171ab.jpg"
+  },
+  {
+    "name": "Gru",
+    "file": "Gru.webp",
+    "source": "https://i.pinimg.com/736x/73/f9/4c/73f94c34c05022262870b80daff5a17e.jpg"
+  },
+  {
+    "name": "Minion",
+    "file": "Minion.webp",
+    "source": "https://i.pinimg.com/736x/36/14/2a/36142a9e3a1f2e47a8976e9a168e7e52.jpg"
+  },
+  {
+    "name": "Pluto",
+    "file": "Pluto.webp",
+    "source": "https://i.pinimg.com/736x/c4/0d/24/c40d24055d7d91899a89cbb4398596c3.jpg"
+  },
+  {
+    "name": "Eeyore",
+    "file": "Eeyore.webp",
+    "source": "https://i.pinimg.com/736x/fa/61/5a/fa615a015acca9189a2744e9c683947b.jpg"
+  },
+  {
+    "name": "Tinker Bell",
+    "file": "Tinker Bell.webp",
+    "source": "https://i.pinimg.com/736x/cf/ff/73/cfff735129a2be492ae5d25eb26a6754.jpg"
+  },
+  {
+    "name": "Ron Weasley",
+    "file": "Ron Weasley.webp",
+    "source": "https://i.pinimg.com/736x/3c/6c/37/3c6c37f765ce8cf3cfc92cb89949e099.jpg"
+  },
+  {
+    "name": "Lord Voldemort",
+    "file": "Lord Voldemort.webp",
+    "source": "https://i.pinimg.com/736x/e1/d5/bf/e1d5bf2a5b02bdca1ec48c9b46dca16a.jpg"
+  },
+  {
+    "name": "Albus Dumbledore",
+    "file": "Albus Dumbledore.webp",
+    "source": "https://i.pinimg.com/736x/99/50/ef/9950efa5ace74c2706bf6d7a7d6ae38b.jpg"
+  },
+  {
+    "name": "Rubeus Hagrid",
+    "file": "Rubeus Hagrid.webp",
+    "source": "https://i.pinimg.com/736x/9d/0b/f7/9d0bf70bec2024f1728659d0b70ab388.jpg"
+  },
+  {
+    "name": "Sandy Cheeks",
+    "file": "Sandy Cheeks.webp",
+    "source": "https://i.pinimg.com/736x/ce/56/f6/ce56f6b55b6f1edeced329f305cffce4.jpg"
+  },
+  {
+    "name": "Gary the Snail",
+    "file": "Gary the Snail.webp",
+    "source": "https://i.pinimg.com/736x/e0/10/87/e0108755c88ff61768365cca7a358cda.jpg"
+  },
+  {
+    "name": "Mrs. Puff",
+    "file": "Mrs. Puff.webp",
+    "source": "https://i.pinimg.com/736x/0a/65/3a/0a653a19ba4a9cfb18d4d1b51ad60476.jpg"
+  },
+  {
+    "name": "Marge Simpson",
+    "file": "Marge Simpson.webp",
+    "source": "https://i.pinimg.com/736x/1f/f1/89/1ff189241ce65748e818da2112b9a657.jpg"
+  },
+  {
+    "name": "Maggie Simpson",
+    "file": "Maggie Simpson.webp",
+    "source": "https://i.pinimg.com/736x/ac/27/ce/ac27ce80bfe5c50bdf2cf4a2d66afaa4.jpg"
+  },
+  {
+    "name": "Velma Dinkley",
+    "file": "Velma Dinkley.webp",
+    "source": "https://i.pinimg.com/736x/2e/1e/95/2e1e953bb0b8a89d1574c0b221cd39b1.jpg"
+  },
+  {
+    "name": "Daphne Blake",
+    "file": "Daphne Blake.webp",
+    "source": "https://i.pinimg.com/736x/63/b2/78/63b27817576424cd743c5bd3120589a5.jpg"
+  },
+  {
+    "name": "Fred Jones",
+    "file": "Fred Jones.webp",
+    "source": "https://i.pinimg.com/736x/8d/f1/b6/8df1b60ded5c3520126bca68aa805516.jpg"
+  },
+  {
+    "name": "Jessie",
+    "file": "Jessie.webp",
+    "source": "https://i.pinimg.com/736x/06/9f/72/069f72848ae4b742e6e1634bde108d6f.jpg"
+  },
+  {
+    "name": "Bo Peep",
+    "file": "Bo Peep.webp",
+    "source": "https://i.pinimg.com/736x/14/e5/94/14e5941a5698ecc7a59b84b5ccd0f15f.jpg"
+  },
+  {
+    "name": "Bullseye",
+    "file": "Bullseye.webp",
+    "source": "https://i.pinimg.com/736x/08/01/04/0801047b20c0654004cf6d0604352648.jpg"
+  },
+  {
+    "name": "Fiona",
+    "file": "Fiona.webp",
+    "source": "https://i.pinimg.com/736x/af/24/4c/af244c92da50eba127d373b607a59ca8.jpg"
+  },
+  {
+    "name": "Shifu",
+    "file": "Shifu.webp",
+    "source": "https://i.pinimg.com/736x/1a/81/2b/1a812b03673e27f7810f0568f71b5b50.jpg"
+  },
+  {
+    "name": "Tigress",
+    "file": "Tigress.webp",
+    "source": "https://i.pinimg.com/736x/8c/da/a2/8cdaa2e5207cc9d9eca429632b29b40a.jpg"
+  },
+  {
+    "name": "Perry the Platypus",
+    "file": "Perry the Platypus.webp",
+    "source": "https://i.pinimg.com/736x/da/8b/53/da8b53c76b9e2a6dbd670d55aea3aa9a.jpg"
+  },
+  {
+    "name": "Dr. Heinz Doofenshmirtz",
+    "file": "Dr. Heinz Doofenshmirtz.webp",
+    "source": "https://i.pinimg.com/736x/04/8d/e2/048de2055f1f0ec35e75a57d8f72a71b.jpg"
+  },
+  {
+    "name": "Ferb Fletcher",
+    "file": "Ferb Fletcher.webp",
+    "source": "https://i.pinimg.com/736x/4d/8f/ce/4d8fcea1a8efb1d2389859dbbe3514de.jpg"
+  },
+  {
+    "name": "Candace Flynn",
+    "file": "Candace Flynn.webp",
+    "source": "https://i.pinimg.com/736x/66/0b/bd/660bbd650cce5177810b3f7acca6c312.jpg"
+  },
+  {
+    "name": "Bingo",
+    "file": "Bingo.webp",
+    "source": "https://i.pinimg.com/736x/b7/e8/8d/b7e88d57a6dbafbee308cc143d757ed1.jpg"
+  },
+  {
+    "name": "Walter White",
+    "file": "Walter White.webp",
+    "source": "https://i.pinimg.com/736x/fe/6b/b9/fe6bb92676efe8fec5c385905ef71834.jpg"
+  },
+  {
+    "name": "Jesse Pinkman",
+    "file": "Jesse Pinkman.webp",
+    "source": "https://i.pinimg.com/736x/35/88/e5/3588e58eec7e34a584f008a6757e6741.jpg"
+  },
+  {
+    "name": "Eleven",
+    "file": "Eleven.webp",
+    "source": "https://i.pinimg.com/736x/53/4f/4f/534f4f39b44ef4111e636340c32c9c8c.jpg"
+  },
+  {
+    "name": "Dustin Henderson",
+    "file": "Dustin Henderson.webp",
+    "source": "https://i.pinimg.com/736x/25/28/00/252800cf03de2e91fc5ce01257a124d8.jpg"
+  },
+  {
+    "name": "Steve Harrington",
+    "file": "Steve Harrington.webp",
+    "source": "https://i.pinimg.com/736x/e5/c6/23/e5c62391dbe2310d0be5c345b6cd29c5.jpg"
+  },
+  {
+    "name": "Sheldon Cooper",
+    "file": "Sheldon Cooper.webp",
+    "source": "https://i.pinimg.com/736x/db/b6/6f/dbb66fcfd4866f959cb7dc73252e9581.jpg"
+  },
+  {
+    "name": "Joey Tribbiani",
+    "file": "Joey Tribbiani.webp",
+    "source": "https://i.pinimg.com/736x/90/16/70/9016706241fd9fb3fb6f5db5647047d1.jpg"
+  },
+  {
+    "name": "Chandler Bing",
+    "file": "Chandler Bing.webp",
+    "source": "https://i.pinimg.com/736x/07/f7/63/07f763076362e7ebf4005a5fb28d59d1.jpg"
   }
 ]

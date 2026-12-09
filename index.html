@@ -493,6 +493,15 @@ body.heads .hcorner .timer.final{font-size:34px}
 @media (max-width:600px){body.heads .hgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}body.heads .hgrid.one{grid-template-columns:minmax(0,250px)}body.heads .hcard{padding:25px 8px 8px}body.heads .hcard .hn{font-size:16px}body.heads .hcard .hf{font-size:10px}body.heads .hcard .who{font-size:11px}body.heads .hcard .who .bean{width:18px;height:23px}body.heads .hcard.turn{transform:none}body.heads .fore{padding:calc(58px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));gap:1vh}body.heads .fore .fe.pic{width:min(44vh,80vw);height:min(44vh,80vw)}body.heads .fore .acts{gap:8px;margin-top:0}body.heads .fore .acts .btn{min-height:46px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
+<style>
+.hcategories{margin:18px 0 10px;padding:14px;border:2px solid #6374bc;border-radius:16px;min-width:0}
+.hcategories legend{font-weight:900;padding:0 6px}
+.hcategory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.hcategory-grid .tog{min-height:48px;margin:0;align-items:center}
+.hcategory-grid input{width:22px;height:22px;flex:0 0 22px;accent-color:#ffc93c}
+.hgroup{font-size:11px;font-weight:800;padding:7px 4px;color:#fff3ba}
+@media(max-width:380px){.hcategory-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body class="family">
 <div id="bg"></div>
@@ -508,8 +517,8 @@ body.heads .hcorner .timer.final{font-size:34px}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="questions.js?v=10"></script>
-<script src="characters.js?v=19"></script>
-<script src="game.js?v=19"></script>
-<script src="heads.js?v=19"></script>
+<script src="characters.js?v=20"></script>
+<script src="game.js?v=20"></script>
+<script src="heads.js?v=20"></script>
 </body>
 </html>
