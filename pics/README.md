@@ -1,6 +1,6 @@
 # Bean Heads pictures folder
 
-Bean Heads ships with 224 character and famous-person pictures in this folder, and it only deals characters that have a picture.
+Bean Heads ships with 223 character and famous-person pictures in this folder, and it only deals characters that have a picture.
 
 **How to add them**
 - On GitHub: open this `pics` folder, click **Add file → Upload files**, drop the pictures in, and click **Commit changes**. They show up in the game about a minute later.

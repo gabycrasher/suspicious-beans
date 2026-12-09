@@ -156,7 +156,7 @@ window.CHARS = [
 "Kermit the Frog|kermit|🐸|tv|1|green animal sing puppet|The Muppets",
 "Miss Piggy|piggy|🐷|tv|2|pink animal puppet|The Muppets",
 "Elmo||🔴|tv|1|red fur monster kid puppet|Sesame Street",
-"Cookie Monster||🍪|tv|1|blue fur monster food puppet|Sesame Street",
+null, // Retired slot: preserve IDs used by saved rounds.
 "Big Bird||🐥|tv|2|yellow bird giant puppet|Sesame Street",
 "Oscar the Grouch|oscar|🗑️|tv|3|green monster fur puppet|Sesame Street",
 "Barney|barney the dinosaur|🦖|tv|2|purple giant|Barney",

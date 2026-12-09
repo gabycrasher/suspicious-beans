@@ -20,7 +20,7 @@ runInNewContext(chars + '\n' + heads + '\nthis.api={HD_CH,HD_SITE,HD_CATEGORIES,
 const { HD_CH, HD_SITE, HD_CATEGORIES, hdAllowed, hdEligiblePics, hdValidDeal, hdCheckSavedRound, hdMatchFile, hdBuildCast, hdStart, hdView, hdFace, hdMatch, hdRecv, hdTick } = ctx.api;
 
 test('all public picture files map uniquely to a known identity', async () => {
-  assert.equal(names.length, 224);
+  assert.equal(names.length, 223);
   assert.equal(new Set(names).size, names.length);
   assert.equal(sources.length, names.length);
   const ids = new Set();
@@ -209,7 +209,7 @@ test('the requested people have pictures and familiar spellings work', () => {
 });
 
 test('removed identities cannot be imported or dealt, and stale rounds return to the lobby', () => {
-  for (const name of ['Piglet','Dobby','Ned Flanders']) {
+  for (const name of ['Piglet','Dobby','Ned Flanders','Cookie Monster']) {
     assert.ok(!HD_CH.some(c => c.n === name));
     assert.equal(hdMatchFile(name+'.webp'), null);
     assert.ok(!names.includes(name+'.webp'));
