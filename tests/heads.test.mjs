@@ -20,7 +20,7 @@ runInNewContext(chars + '\n' + heads + '\nthis.api={HD_CH,HD_SITE,HD_CATEGORIES,
 const { HD_CH, HD_SITE, HD_CATEGORIES, hdAllowed, hdEligiblePics, hdValidDeal, hdCheckSavedRound, hdMatchFile, hdBuildCast, hdStart, hdView, hdFace, hdMatch, hdRecv, hdTick } = ctx.api;
 
 test('all public picture files map uniquely to a known identity', async () => {
-  assert.equal(names.length, 232);
+  assert.equal(names.length, 231);
   assert.equal(new Set(names).size, names.length);
   assert.equal(sources.length, names.length);
   const ids = new Set();
@@ -60,9 +60,7 @@ test('new anime identities have pictures, correct clues and accepted names', () 
     'Guts': ['guts'],
     'Subaru Natsuki': ['subaru', 'natsuki subaru'],
     'Ken Kaneki': ['ken kanaki', 'kaneki'],
-    'Hyakkimaru': ['hyakkimaru'],
-    'Edward Elric': ['edward elric'],
-    'Shinji Ikari': ['shinji'],
+    'Itachi Uchiha': ['itachi', 'itachi uchia'],
     'Denji': ['chainsaw man', 'denji']
   };
   for (const [name, aliases] of Object.entries(expected)) {
@@ -76,12 +74,18 @@ test('new anime identities have pictures, correct clues and accepted names', () 
   assert.ok(c('Zeke Yeager').traits.includes('transform'));
 });
 
-test('suffering clue supports 2–8 unique pictured anime characters and respects filters', () => {
+test('suffering clue supports the revised mixed cast and respects category filters', () => {
   const pool = new Set(HD_CH.filter(c => c.traits.includes('suffered') && HD_SITE.map[c.i]).map(c => c.i));
-  assert.equal(pool.size, 8);
+  const expected = ['Thorfinn','Guts','Subaru Natsuki','Ken Kaneki','Denji','Itachi Uchiha','Batman','Spider-Man','Frank Castle','Eren Yeager','Jesse Pinkman'];
+  assert.deepEqual([...pool].map(i => HD_CH[i].n).sort(), expected.sort());
+  for (const [name, alias] of [['Batman','bruce wayne'],['Spider-Man','peter parker'],['Frank Castle','the punisher'],['Jesse Pinkman','jesse pickman']]) {
+    const ch = HD_CH.find(c => c.n === name);
+    assert.ok(hdMatch(alias,ch));
+    assert.ok(hdAllowed(ch,{anime:false}));
+  }
   assert.equal(ctx.window.TRAITS.suffered, 'have suffered a lot');
   const recentTraits = Object.keys(ctx.window.TRAITS).filter(t => t !== 'suffered');
-  for (let n = 2; n <= 8; n++) {
+  for (let n = 2; n <= 10; n++) {
     const ids = Array.from({length:n}, (_,i) => 'anime'+i);
     const deal = hdBuildCast(ids, 4, [], pool, recentTraits);
     assert.ok(hdValidDeal(deal, ids, pool));
@@ -89,9 +93,13 @@ test('suffering clue supports 2–8 unique pictured anime characters and respect
     assert.equal(deal.groups[0].t, 'suffered');
     assert.equal(new Set(Object.values(deal.cast).map(i => HD_CH[i].f)).size, n);
   }
-  assert.equal(hdBuildCast(Array.from({length:9}, (_,i) => 'p'+i), 4, [], pool, recentTraits), null);
+  assert.equal(hdBuildCast(Array.from({length:12}, (_,i) => 'p'+i), 4, [], pool, recentTraits), null);
   const noAnime = hdEligiblePics({anime:false});
-  assert.ok([...pool].every(i => !noAnime.has(i)));
+  for (const i of pool) assert.equal(noAnime.has(i), HD_CH[i].src !== 'anime');
+  const ids = ['a','b','c'];
+  const mixed = hdBuildCast(ids,4,[],new Set([...pool].filter(i => noAnime.has(i))),recentTraits);
+  assert.ok(hdValidDeal(mixed,ids,noAnime));
+  assert.equal(mixed.groups[0].t,'suffered');
 });
 
 test('everyone in a round shares one clue, dealt from pictured identities in different franchises', () => {
@@ -253,7 +261,7 @@ test('the requested people have pictures and familiar spellings work', () => {
 });
 
 test('removed identities cannot be imported or dealt, and stale rounds return to the lobby', () => {
-  for (const name of ['Piglet','Dobby','Ned Flanders','Cookie Monster']) {
+  for (const name of ['Piglet','Dobby','Ned Flanders','Cookie Monster','Shinji Ikari','Hyakkimaru','Edward Elric']) {
     assert.ok(!HD_CH.some(c => c.n === name));
     assert.equal(hdMatchFile(name+'.webp'), null);
     assert.ok(!names.includes(name+'.webp'));

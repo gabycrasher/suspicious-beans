@@ -167,8 +167,8 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Ben 10|ben tennyson,ben|⌚|tv|3|kid hero transform|Ben 10",
 "Frosty the Snowman|frosty|⛄|tv|3|snow hat|Frosty the Snowman",
 /* ---------- comics & superheroes ---------- */
-"Spider-Man|spiderman,spider man,peter parker|🕷️|comic|1|hero mask red|Marvel",
-"Batman|bruce wayne|🦇|comic|1|hero mask cape money detective|DC",
+"Spider-Man|spiderman,spider man,peter parker|🕷️|comic|1|hero mask red suffered|Marvel",
+"Batman|bruce wayne|🦇|comic|1|hero mask cape money detective suffered|DC",
 "Superman|clark kent|🦸|comic|1|hero cape fly strong alien blue|DC",
 "Wonder Woman|diana prince|🛡️|comic|2|hero strong sword royal princess|DC",
 "The Hulk|hulk,incredible hulk,bruce banner|💚|comic|1|hero strong green giant monster transform|Marvel",
@@ -255,7 +255,7 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Kakashi Hatake|kakashi|🥷|anime|2|mask smart sword|Naruto",
 "Vegeta|prince vegeta|💥|anime|2|royal alien fly strong transform|Dragon Ball",
 "Piccolo||🟢|anime|3|alien green strong|Dragon Ball",
-"Eren Yeager|eren jaeger,eren|🕊️|anime|2|monster strong transform|Attack on Titan",
+"Eren Yeager|eren jaeger,eren|🕊️|anime|2|monster strong transform suffered|Attack on Titan",
 "Mikasa Ackerman|mikasa|🗡️|anime|2|sword fast strong|Attack on Titan",
 "Levi Ackerman|levi|🗡️|anime|2|sword fast strong|Attack on Titan",
 "Anya Forger|anya|🥜|anime|2|kid|Spy x Family",
@@ -328,7 +328,7 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Candace Flynn|candace|📱|tv|2|kid redhair|Phineas and Ferb",
 "Bingo|bingo heeler|🐶|tv|2|dog animal fur kid tail|Bluey",
 "Walter White|heisenberg,walter|🧪|tv|2|scientist teacher glasses bald hat|Breaking Bad",
-"Jesse Pinkman|jesse,pinkman|🧢|tv|2||Breaking Bad",
+"Jesse Pinkman|jesse,pinkman,jesse pickman|🧢|tv|2|suffered|Breaking Bad",
 "Eleven|el,jane hopper,jane ives|🧇|tv|2|kid|Stranger Things",
 "Dustin Henderson|dustin|🧢|tv|2|kid hat|Stranger Things",
 "Steve Harrington|steve from stranger things,harrington|🏏|tv|2||Stranger Things",
@@ -342,10 +342,12 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Guts|guts berserk,black swordsman|⚔️|anime|2|sword strong suffered|Berserk",
 "Subaru Natsuki|subaru,natsuki subaru|⏳|anime|2|suffered|Re:Zero",
 "Ken Kaneki|kaneki,ken kanaki,kanaki,haise sasaki|🎭|anime|2|mask monster strong transform suffered|Tokyo Ghoul",
-"Hyakkimaru||⚔️|anime|2|sword suffered|Dororo",
-"Edward Elric|edward,ed elric,fullmetal alchemist|⚙️|anime|2|blonde smart suffered|Fullmetal Alchemist",
-"Shinji Ikari|shinji,ikari shinji|🤖|anime|2|kid suffered|Neon Genesis Evangelion",
-"Denji|chainsaw man,chainsawman|🪚|anime|2|monster strong transform suffered|Chainsaw Man"
+null, // Retired slot: preserve IDs used by saved rounds.
+null, // Retired slot: preserve IDs used by saved rounds.
+null, // Retired slot: preserve IDs used by saved rounds.
+"Denji|chainsaw man,chainsawman|🪚|anime|2|monster strong transform suffered|Chainsaw Man",
+"Itachi Uchiha|itachi,itachi uchia|🐦|anime|2|smart suffered|Naruto",
+"Frank Castle|punisher,the punisher,frank|💀|comic|2|suffered|Marvel"
 ];
 
 // Western animation is tagged separately from anime; book/game origins can overlap.
