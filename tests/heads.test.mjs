@@ -20,7 +20,7 @@ runInNewContext(chars + '\n' + heads + '\nthis.api={HD_CH,HD_SITE,HD_CATEGORIES,
 const { HD_CH, HD_SITE, HD_CATEGORIES, hdAllowed, hdEligiblePics, hdValidDeal, hdCheckSavedRound, hdMatchFile, hdBuildCast, hdStart, hdView, hdFace, hdMatch, hdRecv, hdTick } = ctx.api;
 
 test('all public picture files map uniquely to a known identity', async () => {
-  assert.equal(names.length, 223);
+  assert.equal(names.length, 232);
   assert.equal(new Set(names).size, names.length);
   assert.equal(sources.length, names.length);
   const ids = new Set();
@@ -48,6 +48,50 @@ test('famous people join the pictured cast and accept familiar answers', () => {
   assert.ok(hdMatch('CR7', ronaldo));
   assert.ok(HD_SITE.map[beyonce.i]);
   assert.ok(HD_SITE.map[ronaldo.i]);
+});
+
+test('new anime identities have pictures, correct clues and accepted names', () => {
+  const c = name => HD_CH.find(c => c.n === name);
+  assert.equal(HD_CH.filter(c => c.n === 'Eren Yeager').length, 1);
+  assert.ok(c('Eren Yeager').traits.includes('transform'));
+  const expected = {
+    'Zeke Yeager': ['zeke jaeger', 'beast titan'],
+    'Thorfinn': ['thorfin', 'thorfinn karlsefni'],
+    'Guts': ['guts'],
+    'Subaru Natsuki': ['subaru', 'natsuki subaru'],
+    'Ken Kaneki': ['ken kanaki', 'kaneki'],
+    'Hyakkimaru': ['hyakkimaru'],
+    'Edward Elric': ['edward elric'],
+    'Shinji Ikari': ['shinji'],
+    'Denji': ['chainsaw man', 'denji']
+  };
+  for (const [name, aliases] of Object.entries(expected)) {
+    const ch = c(name);
+    assert.ok(ch && HD_SITE.map[ch.i], name + ' must have a picture');
+    assert.equal(ch.src, 'anime');
+    assert.equal(hdAllowed(ch, {anime:false}), false);
+    assert.ok(aliases.every(alias => hdMatch(alias, ch)), name + ' aliases');
+    assert.ok(ch.traits.includes(name === 'Zeke Yeager' ? 'fur' : 'suffered'), name);
+  }
+  assert.ok(c('Zeke Yeager').traits.includes('transform'));
+});
+
+test('suffering clue supports 2–8 unique pictured anime characters and respects filters', () => {
+  const pool = new Set(HD_CH.filter(c => c.traits.includes('suffered') && HD_SITE.map[c.i]).map(c => c.i));
+  assert.equal(pool.size, 8);
+  assert.equal(ctx.window.TRAITS.suffered, 'have suffered a lot');
+  const recentTraits = Object.keys(ctx.window.TRAITS).filter(t => t !== 'suffered');
+  for (let n = 2; n <= 8; n++) {
+    const ids = Array.from({length:n}, (_,i) => 'anime'+i);
+    const deal = hdBuildCast(ids, 4, [], pool, recentTraits);
+    assert.ok(hdValidDeal(deal, ids, pool));
+    assert.equal(deal.groups.length, 1);
+    assert.equal(deal.groups[0].t, 'suffered');
+    assert.equal(new Set(Object.values(deal.cast).map(i => HD_CH[i].f)).size, n);
+  }
+  assert.equal(hdBuildCast(Array.from({length:9}, (_,i) => 'p'+i), 4, [], pool, recentTraits), null);
+  const noAnime = hdEligiblePics({anime:false});
+  assert.ok([...pool].every(i => !noAnime.has(i)));
 });
 
 test('everyone in a round shares one clue, dealt from pictured identities in different franchises', () => {

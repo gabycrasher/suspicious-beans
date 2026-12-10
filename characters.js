@@ -21,6 +21,7 @@ window.TRAITS = {
   statesperson: 'have led a country', actor: 'work as actors', tvperson: 'are famous from TV or online video',
   president: 'have served as presidents', activist: 'are civil rights leaders', basketball: 'are basketball players',
   boxer: 'are boxers', teacher: 'have taught others', beard: 'are known for a beard',
+  transform: 'can transform', suffered: 'have suffered a lot',
   film: 'appear in movies', tv: 'appear in TV shows', cartoon: 'appear in cartoons or animated movies'
 };
 window.SRC_LABEL = { game: 'a video game', film: 'a movie', tv: 'a TV show', book: 'a book', comic: 'a comic', anime: 'an anime', myth: 'a myth, legend or tradition', toy: 'a toy line', person: 'a real person' };
@@ -80,10 +81,10 @@ window.CHARS = [
 "Cinderella||👠|film|1|princess blonde blue|Cinderella",
 "Snow White||🍎|film|2|princess royal sing|Snow White",
 "Belle||🌹|film|2|princess yellow|Beauty and the Beast",
-"The Beast|beast|🌹|film|3|fur royal monster|Beauty and the Beast",
+"The Beast|beast|🌹|film|3|fur royal monster transform|Beauty and the Beast",
 "Rapunzel||💇‍♀️|film|2|princess royal blonde magic|Tangled",
 "Moana||🌊|film|2|water sing|Moana",
-"Maui||🪝|film|3|strong magic|Moana",
+"Maui||🪝|film|3|strong magic transform|Moana",
 "Mulan||⚔️|film|2|sword|Mulan",
 "Aladdin||🪔|film|2|sidekick|Aladdin",
 "Genie|the genie|🧞|film|2|magic blue fly|Aladdin",
@@ -163,14 +164,14 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Tinky Winky||📺|tv|3|purple|Teletubbies",
 "Wednesday Addams|wednesday|🖤|tv|2|kid|The Addams Family",
 "Chase|chase from paw patrol|🐶|tv|3|dog animal detective|PAW Patrol",
-"Ben 10|ben tennyson,ben|⌚|tv|3|kid hero|Ben 10",
+"Ben 10|ben tennyson,ben|⌚|tv|3|kid hero transform|Ben 10",
 "Frosty the Snowman|frosty|⛄|tv|3|snow hat|Frosty the Snowman",
 /* ---------- comics & superheroes ---------- */
 "Spider-Man|spiderman,spider man,peter parker|🕷️|comic|1|hero mask red|Marvel",
 "Batman|bruce wayne|🦇|comic|1|hero mask cape money detective|DC",
 "Superman|clark kent|🦸|comic|1|hero cape fly strong alien blue|DC",
 "Wonder Woman|diana prince|🛡️|comic|2|hero strong sword royal princess|DC",
-"The Hulk|hulk,incredible hulk,bruce banner|💚|comic|1|hero strong green giant monster|Marvel",
+"The Hulk|hulk,incredible hulk,bruce banner|💚|comic|1|hero strong green giant monster transform|Marvel",
 "Iron Man|ironman,tony stark|🦾|comic|1|hero fly money smart red mask|Marvel",
 "Captain America|steve rogers|🇺🇸|comic|2|hero strong mask|Marvel",
 "Thor||🔨|comic|2|hero strong fly cape royal blonde|Marvel",
@@ -235,14 +236,14 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Pippi Longstocking|pippi|🧦|book|3|strong redhair kid|Pippi Longstocking",
 "Tarzan||🌴|book|3|strong|Tarzan",
 /* ---------- anime ---------- */
-"Goku|son goku,kakarot|🐉|anime|2|strong fly alien food|Dragon Ball",
-"Naruto|naruto uzumaki|🍥|anime|2|food blonde|Naruto",
+"Goku|son goku,kakarot|🐉|anime|2|strong fly alien food transform|Dragon Ball",
+"Naruto|naruto uzumaki|🍥|anime|2|food blonde transform|Naruto",
 "Totoro|my neighbor totoro|🌳|anime|2|fur giant animal|My Neighbor Totoro",
 "Sailor Moon|usagi|🌙|anime|3|hero blonde magic|Sailor Moon",
 "Doraemon||🔔|anime|3|robot blue cat|Doraemon",
 "Monkey D. Luffy|luffy,monkey d luffy|👒|anime|3|pirate hat food strong|One Piece",
 "Tanjiro Kamado|tanjiro|🗡️|anime|2|sword kid|Demon Slayer",
-"Nezuko Kamado|nezuko|🌸|anime|2|monster kid strong|Demon Slayer",
+"Nezuko Kamado|nezuko|🌸|anime|2|monster kid strong transform|Demon Slayer",
 "Zenitsu Agatsuma|zenitsu|⚡|anime|3|sword kid fast blonde|Demon Slayer",
 "Satoru Gojo|gojo|🕶️|anime|2|magic strong|Jujutsu Kaisen",
 "Yuji Itadori|yuji|🥊|anime|3|strong kid|Jujutsu Kaisen",
@@ -252,15 +253,15 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Sasuke Uchiha|sasuke|⚡|anime|2|sword magic fast|Naruto",
 "Sakura Haruno|sakura|🌸|anime|3|strong smart|Naruto",
 "Kakashi Hatake|kakashi|🥷|anime|2|mask smart sword|Naruto",
-"Vegeta|prince vegeta|💥|anime|2|royal alien fly strong|Dragon Ball",
+"Vegeta|prince vegeta|💥|anime|2|royal alien fly strong transform|Dragon Ball",
 "Piccolo||🟢|anime|3|alien green strong|Dragon Ball",
-"Eren Yeager|eren jaeger,eren|🕊️|anime|2|monster strong|Attack on Titan",
+"Eren Yeager|eren jaeger,eren|🕊️|anime|2|monster strong transform|Attack on Titan",
 "Mikasa Ackerman|mikasa|🗡️|anime|2|sword fast strong|Attack on Titan",
 "Levi Ackerman|levi|🗡️|anime|2|sword fast strong|Attack on Titan",
 "Anya Forger|anya|🥜|anime|2|kid|Spy x Family",
 /* ---------- toys, myths & legends ---------- */
 "Barbie||💖|toy|1|toy blonde|Barbie",
-"Optimus Prime|optimus|🚛|toy|3|robot red giant|Transformers",
+"Optimus Prime|optimus|🚛|toy|3|robot red giant transform|Transformers",
 "Hello Kitty||🎀|toy|2|cat animal|Hello Kitty",
 "Santa Claus|santa,father christmas,saint nick,st nick|🎅|myth|1|hat fly red snow|Christmas",
 "The Easter Bunny|easter bunny|🐰|myth|2|animal fur food|Easter",
@@ -333,7 +334,18 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Steve Harrington|steve from stranger things,harrington|🏏|tv|2||Stranger Things",
 "Sheldon Cooper|sheldon|🧪|tv|2|scientist smart|The Big Bang Theory",
 "Joey Tribbiani|joey|🎬|tv|2|actor food|Friends",
-"Chandler Bing|chandler|☕|tv|2||Friends"
+"Chandler Bing|chandler|☕|tv|2||Friends",
+/* Append new identities to keep saved character IDs stable.
+   Zeke's picture shows his fur-covered Beast Titan form. */
+"Zeke Yeager|zeke,zeke jaeger,beast titan|🦍|anime|2|fur giant monster strong transform|Attack on Titan",
+"Thorfinn|thorfin,thorfinn karlsefni,thorfinn thorsson|⚔️|anime|2|sword blonde suffered|Vinland Saga",
+"Guts|guts berserk,black swordsman|⚔️|anime|2|sword strong suffered|Berserk",
+"Subaru Natsuki|subaru,natsuki subaru|⏳|anime|2|suffered|Re:Zero",
+"Ken Kaneki|kaneki,ken kanaki,kanaki,haise sasaki|🎭|anime|2|mask monster strong transform suffered|Tokyo Ghoul",
+"Hyakkimaru||⚔️|anime|2|sword suffered|Dororo",
+"Edward Elric|edward,ed elric,fullmetal alchemist|⚙️|anime|2|blonde smart suffered|Fullmetal Alchemist",
+"Shinji Ikari|shinji,ikari shinji|🤖|anime|2|kid suffered|Neon Genesis Evangelion",
+"Denji|chainsaw man,chainsawman|🪚|anime|2|monster strong transform suffered|Chainsaw Man"
 ];
 
 // Western animation is tagged separately from anime; book/game origins can overlap.
