@@ -20,7 +20,7 @@ runInNewContext(chars + '\n' + heads + '\nthis.api={HD_CH,HD_SITE,HD_CATEGORIES,
 const { HD_CH, HD_SITE, HD_CATEGORIES, hdAllowed, hdEligiblePics, hdValidDeal, hdCheckSavedRound, hdMatchFile, hdBuildCast, hdStart, hdView, hdFace, hdMatch, hdRecv, hdTick } = ctx.api;
 
 test('all public picture files map uniquely to a known identity', async () => {
-  assert.equal(names.length, 231);
+  assert.equal(names.length, 243);
   assert.equal(new Set(names).size, names.length);
   assert.equal(sources.length, names.length);
   const ids = new Set();
@@ -48,6 +48,33 @@ test('famous people join the pictured cast and accept familiar answers', () => {
   assert.ok(hdMatch('CR7', ronaldo));
   assert.ok(HD_SITE.map[beyonce.i]);
   assert.ok(HD_SITE.map[ronaldo.i]);
+});
+
+test('requested game characters have unique pictures, accepted names and game filters', () => {
+  const expected = {
+    'Arthur Morgan':['arthur','arthur morgan'], 'Jason Duval':['jason duval'],
+    'Lucia Caminos':['lucia'], 'Michael De Santa':['michael de santa'],
+    'Franklin Clinton':['franklin'], 'Trevor Philips':['trevor','trevor phillips'],
+    'Mario':['mario'], 'Luigi':['luigi'], 'Bowser':['bowser'],
+    'Sub-Zero':['sub zero','subzero'], 'Scorpion':['scorpion'],
+    'Jin Sakai':['jin sakai'], 'Ghost':['simon riley','ghost'],
+    'Soap':['john mactavish','soap'], 'MrBeast':['mr beast'],
+    'Marshmello':['marshmellow','marshmello'], 'Kratos':['kratos'],
+    'Spider-Man':['peter parker','spiderman']
+  };
+  for(const [name, aliases] of Object.entries(expected)) {
+    const matches = HD_CH.filter(c => c.n === name);
+    assert.equal(matches.length,1,name + ' must not be duplicated');
+    const c = matches[0];
+    assert.ok(HD_SITE.map[c.i],name + ' picture');
+    assert.ok(c.traits.includes('game'),name + ' game category');
+    assert.ok(aliases.every(alias => hdMatch(alias,c)),name + ' aliases');
+    assert.equal(hdAllowed(c,{game:false}),false,name + ' respects exclusion');
+  }
+  assert.equal(hdMatch('ghost',HD_CH.find(c => c.n === 'Jin Sakai')),false);
+  for(const name of ['CJ','Niko Bellic','John Marston','Ezio Auditore','Agent 47','Leon Kennedy','Joel','Ellie','Nathan Drake','Doom Slayer','Captain Price']) {
+    assert.ok(!HD_CH.some(c => c.n === name),'Suggestion must await selection: '+name);
+  }
 });
 
 test('new anime identities have pictures, correct clues and accepted names', () => {

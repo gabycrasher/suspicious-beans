@@ -16,12 +16,13 @@ window.TRAITS = {
   blonde: 'have blonde hair', redhair: 'have red or ginger hair', fire: 'can breathe or throw fire', snow: 'are linked to snow and ice',
   toy: 'are toys', puppet: 'are puppets', sidekick: 'have a famous sidekick',
   blue: 'are mostly blue', green: 'are mostly green', yellow: 'are mostly yellow', red: 'are mostly red', pink: 'are mostly pink', purple: 'are mostly purple',
-  game: 'are from video games', book: 'first appeared in books', comic: 'are from comics', anime: 'are from anime', myth: 'come from myths, legends or traditions',
+  game: 'appear in video games', book: 'first appeared in books', comic: 'are from comics', anime: 'are from anime', myth: 'come from myths, legends or traditions',
   person: 'are real people', musician: 'are famous musicians', athlete: 'are world-famous athletes', scientist: 'are scientists',
   statesperson: 'have led a country', actor: 'work as actors', tvperson: 'are famous from TV or online video',
   president: 'have served as presidents', activist: 'are civil rights leaders', basketball: 'are basketball players',
   boxer: 'are boxers', teacher: 'have taught others', beard: 'are known for a beard',
   transform: 'can transform', suffered: 'have suffered a lot',
+  firearms: 'use firearms', military: 'have served in the military',
   film: 'appear in movies', tv: 'appear in TV shows', cartoon: 'appear in cartoons or animated movies'
 };
 window.SRC_LABEL = { game: 'a video game', film: 'a movie', tv: 'a TV show', book: 'a book', comic: 'a comic', anime: 'an anime', myth: 'a myth, legend or tradition', toy: 'a toy line', person: 'a real person' };
@@ -51,9 +52,9 @@ window.CHARS = [
 "Pac-Man|pacman,pac man|🟡|game|1|yellow food|Pac-Man",
 "Steve|minecraft steve|⛏️|game|2||Minecraft",
 "Creeper|minecraft creeper|💥|game|2|green monster villain|Minecraft",
-"Lara Croft||🏺|game|2||Tomb Raider",
-"Master Chief||🪖|game|2|mask green strong|Halo",
-"Kratos||🪓|game|3|bald strong|God of War",
+"Lara Croft||🏺|game|2|firearms|Tomb Raider",
+"Master Chief||🪖|game|2|mask green strong firearms military|Halo",
+"Kratos|ghost of sparta|🪓|game|2|bald strong beard sword|God of War",
 "Crash Bandicoot|crash|🌪️|game|2|fur animal|Crash Bandicoot",
 "Spyro|spyro the dragon|🐲|game|3|fly fire tail animal purple|Spyro",
 "Mega Man|megaman,rockman|🤖|game|3|robot blue|Mega Man",
@@ -167,7 +168,7 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Ben 10|ben tennyson,ben|⌚|tv|3|kid hero transform|Ben 10",
 "Frosty the Snowman|frosty|⛄|tv|3|snow hat|Frosty the Snowman",
 /* ---------- comics & superheroes ---------- */
-"Spider-Man|spiderman,spider man,peter parker|🕷️|comic|1|hero mask red suffered|Marvel",
+"Spider-Man|spiderman,spider man,peter parker|🕷️|comic|1|hero mask red suffered game|Marvel",
 "Batman|bruce wayne|🦇|comic|1|hero mask cape money detective suffered|DC",
 "Superman|clark kent|🦸|comic|1|hero cape fly strong alien blue|DC",
 "Wonder Woman|diana prince|🛡️|comic|2|hero strong sword royal princess|DC",
@@ -288,7 +289,7 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Barack Obama|obama|🌍|person|1|statesperson president|Barack Obama",
 "Nelson Mandela|mandela|🌍|person|2|statesperson president activist|Nelson Mandela",
 "Queen Elizabeth II|queen elizabeth,queen elizabeth the second|👑|person|2|statesperson royal|Queen Elizabeth II",
-"MrBeast|jimmy donaldson,mr beast|📺|person|2|tvperson money|MrBeast",
+"MrBeast|jimmy donaldson,mr beast,fortnite mrbeast|📺|person|2|tvperson money game|Fortnite",
 "Jackie Chan|jackie|🎬|person|2|actor|Jackie Chan",
 "Dwayne Johnson|the rock,dwayne the rock johnson|🎬|person|2|actor|Dwayne Johnson",
 "Oprah Winfrey|oprah|📺|person|2|tvperson|Oprah Winfrey",
@@ -347,7 +348,20 @@ null, // Retired slot: preserve IDs used by saved rounds.
 null, // Retired slot: preserve IDs used by saved rounds.
 "Denji|chainsaw man,chainsawman|🪚|anime|2|monster strong transform suffered|Chainsaw Man",
 "Itachi Uchiha|itachi,itachi uchia|🐦|anime|2|smart suffered|Naruto",
-"Frank Castle|punisher,the punisher,frank|💀|comic|2|suffered|Marvel"
+"Frank Castle|punisher,the punisher,frank|💀|comic|2|suffered firearms military|Marvel",
+/* Requested popular-game cast: append only, preserving saved IDs. */
+"Arthur Morgan|arthur|🤠|game|2|hat firearms|Red Dead Redemption",
+"Jason Duval|jason|🌴|game|2|firearms military|Grand Theft Auto",
+"Lucia Caminos|lucia|🌴|game|2|firearms|Grand Theft Auto",
+"Michael De Santa|michael desanta,michael townley|💵|game|2|firearms money|Grand Theft Auto",
+"Franklin Clinton|franklin|🚗|game|2|firearms|Grand Theft Auto",
+"Trevor Philips|trevor,trevor phillips|✈️|game|2|firearms|Grand Theft Auto",
+"Sub-Zero|sub zero,subzero|❄️|game|2|mask blue snow|Mortal Kombat",
+"Scorpion|hanzo hasashi|🔥|game|2|mask yellow fire sword|Mortal Kombat",
+"Jin Sakai|jin,ghost of tsushima|⚔️|game|2|sword|Ghost of Tsushima",
+"Ghost|simon riley,simon ghost riley,cod ghost|💀|game|2|mask firearms military|Call of Duty",
+"Soap|john mactavish,john soap mactavish,soap mactavish|🪖|game|2|firearms military|Call of Duty",
+"Marshmello|marshmellow,marshmallow,dj marshmello|🎧|game|2|mask musician|Fortnite"
 ];
 
 // Western animation is tagged separately from anime; book/game origins can overlap.
