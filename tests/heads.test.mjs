@@ -370,3 +370,22 @@ test('host settings survive reload and the actual round obeys them for every pla
     }
   }
 });
+
+test('a typo never turns another character\'s exact name into a right answer', () => {
+  const byName = n => HD_CH.find(c => c.n === n);
+  assert.equal(hdMatch('Mario', byName('Wario')), false);
+  assert.equal(hdMatch('Wario', byName('Mario')), false);
+  assert.equal(hdMatch('Zoro', byName('Sub-Zero')), false);
+  assert.equal(hdMatch('Marge Simpson', byName('Maggie Simpson')), false);
+  assert.ok(hdMatch('Marjo', byName('Mario')), 'ordinary typos still count');
+  assert.ok(hdMatch('Arthur', byName('King Arthur')), 'King Arthur keeps his short answer');
+  assert.ok(hdMatch('Arthur', byName('Arthur Morgan')));
+  const live = HD_CH.filter(c => c && c.n);
+  for (const c of live) {
+    const own = new Set(c.acc.map(a => a.replace(/ /g, '')));
+    for (const o of live) {
+      if (o === c) continue;
+      for (const a of o.acc) if (!own.has(a.replace(/ /g, ''))) assert.equal(hdMatch(a, c), false, `"${a}" (${o.n}) must not count for ${c.n}`);
+    }
+  }
+});

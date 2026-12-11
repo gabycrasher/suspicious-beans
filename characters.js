@@ -271,7 +271,7 @@ null, // Retired slot: preserve IDs used by saved rounds.
 "Zeus||🌩️|myth|3|royal magic strong|Greek myths",
 "Medusa||🐍|myth|3|monster villain magic|Greek myths",
 "Robin Hood||🏹|myth|3|hat green|Robin Hood",
-"King Arthur||🗡️|myth|3|royal sword|Arthurian legend",
+"King Arthur|arthur|🗡️|myth|3|royal sword|Arthurian legend",
 /* ---------- famous real people ---------- */
 "Taylor Swift|taylor|🎤|person|1|musician sing blonde|Taylor Swift",
 "Beyoncé|beyonce,beyonce knowles|🎤|person|1|musician sing|Beyoncé",

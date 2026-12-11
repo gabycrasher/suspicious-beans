@@ -49,6 +49,8 @@ const hdNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-
     c.acc = [...acc].filter(Boolean);
   });
 })();
+// every exact answer in the game, so the typo allowance never accepts another character's name ("Mario" isn't a typo of "Wario")
+const HD_ANSWERS = new Set(HD_CH.flatMap(c => c.acc || []).map(a => a.replace(/ /g, '')));
 function hdLev(a, b){
   const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
   let prev = Array.from({ length: n + 1 }, (_, j) => j);
@@ -62,10 +64,10 @@ function hdLev(a, b){
 function hdMatch(guess, c){
   const g = hdNorm(guess).replace(/^(is it|am i|i am|i m|its|it s|my character is|i think i am|i think i m|i think its|maybe)\s+/, '').trim();
   if (!g) return false;
-  const gs = g.replace(/ /g, '');
-  for (const a of c.acc) {
-    const as = a.replace(/ /g, '');
-    if (gs === as) return true;
+  const gs = g.replace(/ /g, ''), own = c.acc.map(a => a.replace(/ /g, ''));
+  if (own.includes(gs)) return true;
+  if (HD_ANSWERS.has(gs)) return false;   // exactly someone else's name, so not a typo of yours
+  for (const as of own) {
     const d = as.length >= 8 ? 2 : as.length >= 4 ? 1 : 0;   // small typos are fine
     if (d && Math.abs(gs.length - as.length) <= d && hdLev(gs, as) <= d) return true;
   }
