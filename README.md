@@ -9,7 +9,7 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 - Everyone else opens the site on their own phone and types the room password. A laptop or TV can join as a watch-only big screen.
 - The host's device runs the game. Players connect to it directly over WebRTC with [PeerJS](https://peerjs.com), so there is no game server or database.
 - If two phones can't connect directly (mobile data, different networks, strict Wi-Fi), the game switches to a backup route after about 7 seconds. It relays messages through public MQTT brokers (EMQX, HiveMQ and Mosquitto) over secure WebSockets. Relayed messages are encrypted with a key made from the room password.
-- One site, three games. The admin password the host types picks which one the lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, or **Bean Heads**. Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
+- One site, four games. The admin password the host types picks which one the lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, **Bean Heads**, or **Word Sandwich**. Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
 - Everyone types their own answer; there are no multiple-choice options.
 - In the debate, every player takes a turn explaining why they put their answer, crew and imposters alike. In Online mode the screen shows the turn order, then the floor opens for arguing.
 - The host picks where you're playing:
@@ -34,6 +34,17 @@ A "who am I?" game with its own TV game-show look, unlocked by its own admin pas
   - **`pics/` folder** in this repo: image files named after a character are picked up automatically. Anything here is public; see `pics/README.md`.
   - Bean Heads always deals identities with pictures. If there are too few pictured identities that share a clue, the host sees a clear message instead of a name-only card.
 
+## 🥪 Word Sandwich
+A letters race for 2 or more players, unlocked by its own admin password. The two letters are the bread; your word is the filling.
+- Each round, two players pick the letters: one picks the **first** letter and the other the **last**, at the same time, so neither knows the other's letter. The pickers take turns down the player list, so everyone gets to pick. Pickers say the letter into their phone ("B", "bee", "B for ball" and NATO words like "tango" all work) or tap it on an A–Z grid, then lock it in.
+- A letter pair needs at least 5 words in the word list, so impossible pairs can't happen. Once one picker locks in, letters that don't work with it are greyed out on the other picker's grid (J, Q and V can never be last). If a picker runs out of time (20 s) or leaves, the game picks for them.
+- After a 3-2-1, the letters appear on every screen at once. Everyone races to say (or type) a real word that starts with the first letter and ends with the last. The first real word wins the round. Wrong words show everyone why they didn't count ("doesn't end with T", "isn't in the dictionary"), and each player can try once a second.
+- Points: 100 for the win, plus 20 for every letter past the level's shortest length, times the level bonus. So a long word is worth more than a quick short one.
+- Levels need longer words: Level 1 = 3+ letters, 2 = 4+, 3 = 5+, 4 = 6+, 5 = 7+. The host sets the time to find a word (20–90 s) and whether someone who didn't win gets a dare.
+- The results show the winning word in tiles, some other words that would have worked, the longest possible word, and how many words fit.
+- **Voice** uses the browser's own speech recognition (Chrome, Edge and Safari; Firefox doesn't have it). It's tap-to-talk: it only listens after you tap the mic, for one word, so people talking in the same room don't get picked up by mistake. In Chrome the audio goes to Google's speech service; in Safari, to Apple's. Tapping and typing always work too.
+- Words are checked on the host's phone against `words/enable1.txt`, the public-domain ENABLE list (172,823 words; about 450 KB to download). Only the host downloads it. It has plurals and verb forms but no names. It also has some unusual words, which still count.
+
 ## Character categories
 The Bean Heads host can uncheck Anime, Video games, Books, or Cartoons & animated movies in the lobby. Categories overlap: turning off either matching category removes the identity. The selection is saved with the lobby and applies to the next deal. Most famous people and live-action characters remain available; crossover cards explicitly tagged as games, such as MrBeast's Fortnite appearance and Peter Parker, follow the Video games checkbox too.
 
@@ -45,6 +56,9 @@ All assignments are validated against their clue before a round starts. If a sma
 - `questions.js`: question pairs and dares (family, 18+, and Bean Heads lists)
 - `characters.js`: the Bean Heads character list (names, aliases, emoji, true traits)
 - `heads.js`: the Bean Heads game (host logic, screens, picture pack)
+- `words.js`: the Word Sandwich game (letter picking, voice input, word checking, screens)
+- `words/enable1.txt`: the word list Word Sandwich checks against (public domain, see `words/README.md`)
+- `tests/`: run `node --test tests/heads.test.mjs tests/words.test.mjs`
 - `pics/`: optional public character pictures for Bean Heads (see `pics/README.md`)
 
 All bean art, sounds and questions are original. Character art and photographs in `pics/` came from Pinterest and belong to their respective owners; their source image links are recorded in `pics/sources.json`.

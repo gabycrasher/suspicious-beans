@@ -407,5 +407,17 @@ heads: [
 "Keep one hand on your head for the whole next round",
 "Call your 3rd most recent contact and sing them Happy Birthday, even if it isn't their birthday 🎂",
 "Do 5 push-ups or 10 squats 💪"
+],
+/* Word Sandwich dares (someone who didn't win the round gets one) */
+words: [
+"Spell your full name backwards, out loud, without writing it down 🔤",
+"Talk only in rhymes until the next round ends 🎤",
+"Say the alphabet backwards from M to A as fast as you can",
+"Describe your last meal using only words that start with the same letter 🍽️",
+"Give everyone a compliment that starts with the first letter of their name 💌",
+"Speak like a robot until the next round ends 🤖",
+"Say 5 words that rhyme with \"cake\" in 10 seconds 🎂",
+"Sing your next answer instead of saying it 🎶",
+"Do 10 squats, saying a different animal for each one 💪"
 ]
 };

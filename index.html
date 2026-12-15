@@ -503,6 +503,39 @@ body.heads .hcorner .timer.final{font-size:34px}
 .hcategory-grid .tog{min-height:48px;margin:0;align-items:center}
 .hcategory-grid input{width:22px;height:22px;flex:0 0 22px;accent-color:#ffc93c}
 .hgroup{font-size:11px;font-weight:800;padding:7px 4px;color:#fff3ba}
+/* ---------- Word Sandwich (sits on top of the family look) ---------- */
+body.words{--accent:#e8743b;--accent2:#ffcf4a;--muted:#7a6248;background:radial-gradient(rgba(58,38,20,.07) 1.4px,transparent 2px) 0 0/22px 22px,radial-gradient(ellipse 60% 42% at 6% -4%,#ffe3a0,transparent 70%),radial-gradient(ellipse 55% 45% at 104% 26%,#d4f0bd,transparent 70%),linear-gradient(160deg,#fff3da,#f3fbe6)}
+body.words .card{--tint:#fff0d4}
+body.words .card:nth-of-type(4n+2){--tint:#eaf7dc}
+body.words .card:nth-of-type(4n+3){--tint:#ffe9e0}
+body.words .card:nth-of-type(4n+4){--tint:#fff6cc}
+body.words .lbl{color:#a0662f}
+body.words .btn.pink{background-color:#e8743b}
+body.words .sheet{background:linear-gradient(180deg,#fff0d4,#fff 160px)}
+body.words input:focus{box-shadow:0 0 0 4px rgba(232,116,59,.3)}
+body.words .cdn{font-family:'Lilita One',sans-serif;color:var(--accent);-webkit-text-stroke:4px var(--ink);text-shadow:0 6px 0 var(--ink)}
+.wlogo{display:inline-flex;flex-direction:column;align-items:center;margin:2px 0 12px;font-family:'Lilita One',sans-serif;line-height:1}
+.wlogo .bread{font-size:clamp(32px,10vw,52px);color:#fff;padding:6px 22px 8px;background:linear-gradient(180deg,#f7b45a,#d9822b);border:4px solid var(--ink);border-radius:40px 40px 14px 14px;box-shadow:0 5px 0 var(--ink);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;letter-spacing:1px}
+.wlogo .bread:last-of-type{border-radius:14px 14px 40px 40px}
+.wlogo .fill{font-size:24px;letter-spacing:6px;margin:2px 0 4px}
+.wlogo small{font-family:'Nunito',sans-serif;font-weight:900;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.wtiles{display:flex;justify-content:center;align-items:center;gap:6px;margin:12px 0 6px}
+.wtile{flex:0 1 60px;min-width:0;max-width:64px;aspect-ratio:5/6;display:grid;place-items:center;font-family:'Lilita One',sans-serif;font-size:clamp(24px,9vw,46px);line-height:1;color:#3b2412;background:linear-gradient(180deg,#ffe7b0,#f2c06e);border:3px solid var(--ink);border-radius:12px;box-shadow:0 5px 0 var(--ink);animation:popIn .45s cubic-bezier(.2,1.6,.4,1) both}
+.wtile.blank{background:rgba(255,255,255,.6);border-style:dashed;border-color:rgba(43,29,58,.35);box-shadow:none}
+.wtile.dots{flex:0 0 auto;aspect-ratio:auto;background:none;border:none;box-shadow:none;color:var(--muted);font-size:28px}
+.wtiles.word{gap:3px;flex-wrap:wrap}
+.wtiles.word .wtile{flex:0 0 auto;width:min(46px,calc((min(100vw,720px) - 110px) / var(--n) - 3px));font-size:min(30px,calc(((min(100vw,720px) - 110px) / var(--n) - 3px) * .66));border-width:2px;border-radius:8px;box-shadow:0 3px 0 var(--ink)}
+.wtiles.word .wtile.mid{background:linear-gradient(180deg,#eefadf,#bfe6a0)}
+.wbig{font-family:'Lilita One',sans-serif;font-size:clamp(64px,22vw,120px);line-height:1;color:var(--accent);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink);margin:10px 0 2px}
+.wgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.wgrid button{font-family:'Lilita One',sans-serif;font-size:22px;padding:9px 0;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.wgrid button.on{background:var(--accent);color:#fff}
+.wgrid button:disabled{opacity:.28;box-shadow:none;cursor:not-allowed;text-decoration:line-through}
+.wmic{margin-top:8px}
+.wmic.on{background-color:#ff5257!important;color:#fff;animation:pulse 1s ease-in-out infinite}
+.wpk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.wst{margin-left:auto;font-size:14px}
+.wwords{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
 @media(max-width:380px){.hcategory-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -519,9 +552,10 @@ body.heads .hcorner .timer.final{font-size:34px}
 <canvas id="fx"></canvas>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="questions.js?v=11"></script>
+<script src="questions.js?v=12"></script>
 <script src="characters.js?v=25"></script>
-<script src="game.js?v=20"></script>
+<script src="game.js?v=21"></script>
 <script src="heads.js?v=22"></script>
+<script src="words.js?v=1"></script>
 </body>
 </html>
