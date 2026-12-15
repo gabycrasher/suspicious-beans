@@ -473,6 +473,8 @@ function applySettings(s){
   if ([1,2,3].includes(+s.every)) st.every = +s.every;
   if ([1,2,3,4,5].includes(+s.hturn)) st.hturn = +s.hturn;
   if ([20,30,45,60,90].includes(+s.wtime)) st.wtime = +s.wtime;
+  if ([8,10,15,20,30].includes(+s.ctime)) st.ctime = +s.ctime;
+  if (s.wgame === 'sandwich' || s.wgame === 'chain') st.wgame = s.wgame;
   if (typeof s.hpics === 'boolean') st.hpics = s.hpics;
   if (S.mode === 'heads' && s.hcategories && typeof s.hcategories === 'object') {
     st.hcategories = st.hcategories || {};
@@ -966,7 +968,7 @@ function render(){
     if (V.phase !== 'reveal' && UI.anim) { UI.anim.cancel(); UI.anim = null; }
     ({ lobby: drawLobby, answer: drawAnswer, peek: drawPeek, discuss: drawDiscuss, vote: drawVote, reveal: drawReveal, hclue: drawHClue, hplay: drawHPlay, hres: drawHRes, wpick: drawWPick, wplay: drawWPlay, wres: drawWRes })[V.phase]();
   }
-  ({ lobby: patchLobby, answer: patchAnswer, peek: patchPeek, discuss: patchDiscuss, vote: patchVote, reveal: () => {}, hclue: patchHClue, hplay: patchHPlay, hres: () => {}, wpick: patchWPick, wplay: () => {}, wres: () => {} })[V.phase]();
+  ({ lobby: patchLobby, answer: patchAnswer, peek: patchPeek, discuss: patchDiscuss, vote: patchVote, reveal: () => {}, hclue: patchHClue, hplay: patchHPlay, hres: () => {}, wpick: patchWPick, wplay: patchWPlay, wres: () => {} })[V.phase]();
   if (V.r && V.r.ends) $$('[data-ends]').forEach(el => { el.dataset.ends = V.r.ends; });
   renderTop(); renderDock();
 }
@@ -987,7 +989,7 @@ function renderTop(){
   else if (bar) bar.remove();
   if (!inRoom() || !V) { t.innerHTML = ''; return; }
   const L = V.level;
-  t.innerHTML = `<div class="brand">${V.mode === 'mature' ? '🌶️ After Dark' : V.mode === 'heads' ? '🧠 Bean Heads' : V.mode === 'words' ? '🥪 Word Sandwich' : '🫘 Suspicious Beans'}</div><span class="chip">🔑 ${esc(V.code)}</span><span class="chip">LVL ${L} ${lvlEmoji(L)}</span><span class="chip" title="connection"><span class="dot ${NET === 'ok' ? '' : 'warn'}"></span></span>`;
+  t.innerHTML = `<div class="brand">${V.mode === 'mature' ? '🌶️ After Dark' : V.mode === 'heads' ? '🧠 Bean Heads' : V.mode === 'words' ? wsBrand() : '🫘 Suspicious Beans'}</div><span class="chip">🔑 ${esc(V.code)}</span><span class="chip">LVL ${L} ${lvlEmoji(L)}</span><span class="chip" title="connection"><span class="dot ${NET === 'ok' ? '' : 'warn'}"></span></span>`;
 }
 
 /* ---------- home ---------- */
@@ -1077,7 +1079,7 @@ function drawLobby(){
   $('#app').innerHTML = `
   <div class="card center">
     ${V.mode === 'heads' ? '<div class="hlogo"><span>BEAN HEADS</span><small>★ WHO AM I? ★</small></div>' : ''}
-    ${V.mode === 'words' ? '<div class="wlogo"><span class="bread">WORD</span><span class="fill">🥬🍅🧀</span><span class="bread">SANDWICH</span><small>first letter · your word · last letter</small></div>' : ''}
+    ${V.mode === 'words' ? wsLogoHTML() : ''}
     ${host ? `<div class="lbl">Room password — tell your beans!</div><div class="roomcode">${esc(V.code)}</div>
       <div id="qr"></div><div class="small muted">Scan to join, or open this site and type the password</div>
       <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm blue" id="share">📤 Share invite</button><button class="btn sm white" id="copy">📋 Copy link</button></div>`
@@ -1100,9 +1102,10 @@ function drawLobby(){
     $('#startBtn').onclick = () => { sfx('pop'); send({ t: 'start' }); };
     $('#endBtn').onclick = confirmEnd;
     const val = id => $(id) ? $(id).value : undefined;
-    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: val('#sDisc'), imps: val('#sImps'), hturn: val('#sTurn'), wtime: val('#sWTime'), hcategories: V.mode === 'heads' ? Object.fromEntries(Array.from($$('[data-hcategory]'), el => [el.dataset.hcategory, el.checked])) : undefined, lvl: val('#sLvl'), every: val('#sEvery'), dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
+    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: val('#sDisc'), imps: val('#sImps'), hturn: val('#sTurn'), wtime: val('#sWTime'), ctime: val('#sCTime'), hcategories: V.mode === 'heads' ? Object.fromEntries(Array.from($$('[data-hcategory]'), el => [el.dataset.hcategory, el.checked])) : undefined, lvl: val('#sLvl'), every: val('#sEvery'), dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
     $$('#settings select, #settings input').forEach(el => el.onchange = () => sendSet());
     $$('#sRoom button').forEach(b => b.onclick = () => { sendSet({ room: b.dataset.v === '1' }); sfx('click'); });
+    $$('#sWGame button').forEach(b => b.onclick = () => { sendSet({ wgame: b.dataset.g }); sfx('click'); });
   } else $('#leaveBtn').onclick = async () => { if (await ask('Leave the lobby?', 'You can rejoin with the room password.', '🚪 Leave', 'Stay')) { send({ t: 'leave' }); setTimeout(() => { leaveRoom(); render(); }, 300); } };
 }
 function settingsHTML(){
@@ -1141,10 +1144,10 @@ function patchLobby(){
     const k = impCount(n, V.set);
     $$('#sRoom button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === !!V.set.room));
     if ($('#roomHint')) $('#roomHint').textContent = heads ? HD_ROOM_HINT[V.set.room ? 1 : 0] : V.set.room ? 'Answers stay on each phone. After the real question flashes up, everyone turns their screen around to show their answer.' : 'Answers show up on everyone’s screen. Best when you’re in different places, e.g. on a video call.';
-    $('#startHint').textContent = n < need ? `Waiting for at least ${need} players (${n} right now)` : heads ? `${n} players · ${V.set.hturn || 2} min max per turn` : words ? `${n} players · ${V.set.wtime || 45} s to find a word · ${WS_MIN[V.level - 1]}+ letters` : `${n} players · ${k} imposter${k > 1 ? 's' : ''} · ${V.set.disc} min to argue`;
-    if (words) wsDictNote();
+    $('#startHint').textContent = n < need ? `Waiting for at least ${need} players (${n} right now)` : heads ? `${n} players · ${V.set.hturn || 2} min max per turn` : words ? wsStartHint(n) : `${n} players · ${k} imposter${k > 1 ? 's' : ''} · ${V.set.disc} min to argue`;
+    if (words) { wsDictNote(); wsPatchLobby(); }
   } else if ($('#rules') && words) {
-    $('#rules').innerHTML = `🥪 Two players pick a first and a last letter, then everyone races to say a word that fits.<br>⏱ <b>${V.set.wtime || 45} s</b> to find a word · words of <b>${WS_MIN[V.level - 1]}+ letters</b> · dares <b>${V.set.dares ? 'on' : 'off'}</b> · level up every <b>${V.set.every}</b> round${V.set.every > 1 ? 's' : ''}`;
+    $('#rules').innerHTML = wsRulesHTML(); wsPatchLobby();
   } else if ($('#rules') && heads) {
     $('#rules').innerHTML = `${V.set.room ? '🛋️ <b>Same room</b> — phones on foreheads' : '🌍 <b>Online</b>'} · ⏱ <b>${V.set.hturn || 2} min</b> max per turn · dares <b>${V.set.dares ? 'on' : 'off'}</b> · level up every <b>${V.set.every}</b> round${V.set.every > 1 ? 's' : ''}`;
   } else if ($('#rules')) {
@@ -1175,7 +1178,7 @@ function makeQR(url){
   try { new QRCode(el, { text: url, width: 140, height: 140, colorDark: '#2b1d3a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch (e) { el.style.display = 'none'; }
 }
 function shareInvite(url){
-  const text = `Join my ${V.mode === 'heads' ? 'Bean Heads' : V.mode === 'words' ? 'Word Sandwich' : 'Suspicious Beans'} game! Room password: ${V.code}`;
+  const text = `Join my ${V.mode === 'heads' ? 'Bean Heads' : V.mode === 'words' ? wsGameName() : 'Suspicious Beans'} game! Room password: ${V.code}`;
   if (navigator.share) navigator.share({ title: 'Suspicious Beans', text, url }).catch(() => {}); else copyText(url);
 }
 function copyText(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Link copied!')).catch(() => toast(t)); }
@@ -1534,7 +1537,7 @@ function floatReact(e, pid){
   $('#floaters').appendChild(el); setTimeout(() => el.remove(), 2700);
 }
 function adminSheet(){
-  const skip = { answer: '⏭ Stop waiting — show the answers now', peek: '⏭ Hide the question — start the debate now', discuss: '⏭ End the discussion — start voting', vote: '⏭ Close the vote — reveal now', hclue: '⏭ Stop waiting — start the turns now', hplay: '⏭ Skip this player’s turn', wpick: '⏭ Stop waiting — let the game pick the letters', wplay: '⏭ End this round now (nobody wins)' }[V.phase];
+  const skip = { answer: '⏭ Stop waiting — show the answers now', peek: '⏭ Hide the question — start the debate now', discuss: '⏭ End the discussion — start voting', vote: '⏭ Close the vote — reveal now', hclue: '⏭ Stop waiting — start the turns now', hplay: '⏭ Skip this player’s turn', wpick: '⏭ Stop waiting — let the game pick the letters', wplay: V.r && V.r.game === 'chain' ? '⏭ Skip this player (they’re out)' : '⏭ End this round now (nobody wins)' }[V.phase];
   sheet(`<h2>👑 Host controls</h2><p class="small muted">You're playing too, so nothing here shows you secret info.</p>
     ${skip ? `<button class="btn full blue" id="aSkip" style="margin-top:8px">${skip}</button>` : ''}
     <h3 style="margin-top:16px">Beans</h3>

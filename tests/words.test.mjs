@@ -18,8 +18,8 @@ runInNewContext(questions + '\n' + words + '\nthis.api={WS_DICT,WS_MIN,WS_ABC,ws
 const W = ctx.api;
 W.wsDictUse(await readFile(new URL('words/enable1.txt', root), 'utf8'));
 
-function lobby(n = 3, level = 1){
-  const S = { mode: 'words', hostPid: 'p0', players: {}, order: [], settings: { dares: true, hostPlays: true, every: 2, startLevel: level, wtime: 45 }, done: 0, round: 0, phase: 'lobby', r: null };
+function lobby(n = 3, level = 1, wgame = 'sandwich'){
+  const S = { mode: 'words', hostPid: 'p0', players: {}, order: [], settings: { dares: true, hostPlays: true, every: 2, startLevel: level, wtime: 45, ctime: 15, wgame }, done: 0, round: 0, phase: 'lobby', r: null };
   for (let i = 0; i < n; i++) { const pid = 'p' + i; S.players[pid] = { pid, name: 'Bean' + i, score: 0, online: true, spec: false }; S.order.push(pid); }
   ctx.H.S = S; sent.length = 0;
   return S;
@@ -166,4 +166,83 @@ test('nobody finds a word in time; a picker leaving; the host skipping', () => {
 
 test('Word Sandwich has its own dares', () => {
   assert.ok(ctx.window.DARES.words.length >= 6);
+});
+
+/* ---------------- Word Chain ---------------- */
+// the current chain turn's countdown is over
+const go = S => { S.r.turnStart = Date.now() - 10; S.r.turnEnds = Date.now() + 15000; };
+const say = (S, pid, w) => { S.r.lastTry[pid] = 0; return W.wsRecv(pid, { t: 'wword', w: [w] }); };
+
+test('Word Chain: each word starts with the last letter of the one before, no repeats, wrong turn ignored', () => {
+  const S = lobby(3, 1, 'chain');
+  assert.equal(W.wsStart(), true);
+  const r = S.r, [a, b, c] = r.order;
+  assert.equal(r.game, 'chain'); assert.equal(S.phase, 'wplay');
+  assert.deepEqual([...r.order].sort(), ['p0', 'p1', 'p2']);
+  assert.equal(say(S, a, 'apple'), false, 'nothing counts during the 3-2-1');
+  go(S);
+  assert.equal(say(S, b, 'apple'), false, 'only the player whose turn it is can answer');
+  say(S, a, 'apple');
+  assert.deepEqual([...r.chain.map(x => x.w)], ['apple']);
+  assert.equal(r.order[r.ti], b);
+  assert.equal(view(c).r.need, 'E');
+  sent.length = 0;
+  say(S, b, 'tiger');
+  assert.match(sent.at(-1).msg, /TIGER” doesn’t start with E/);
+  say(S, b, 'um egg');
+  assert.equal(r.order[r.ti], c, 'a right word passes the turn straight on');
+  say(S, c, 'giraffe');
+  say(S, a, 'egg');
+  assert.match(sent.at(-1).msg, /EGG” was already said/);
+  say(S, a, 'eg');
+  assert.match(sent.at(-1).msg, /too short/);
+  assert.equal(r.pts[a], 20, 'apple: 10 + 5 for each of the 2 letters past 3');
+  assert.equal(r.pts[b], 10);
+});
+
+test('Word Chain: run out of time and you are out; the last bean standing wins', () => {
+  const S = lobby(3, 1, 'chain');
+  W.wsStart();
+  const r = S.r, [a, b, c] = r.order;
+  go(S); say(S, a, 'apple');
+  W.wsTick(r.turnEnds + 1);
+  assert.deepEqual([...r.out], [b]);
+  assert.match(sent.at(-1).msg, /is out! ⌛ Time’s up/);
+  assert.equal(r.order[r.ti], c, 'the turn skips to the next player still in');
+  assert.ok(r.turnStart > Date.now(), 'a short pause before the next clock starts');
+  assert.equal(view(c).r.need, 'E', 'the chain carries on from the same word');
+  go(S);
+  W.wsRecv(c, { t: 'wgive' });
+  assert.equal(S.phase, 'wres');
+  assert.equal(r.rv.win.pid, a);
+  assert.equal(r.rv.deltas[a], 20 + 150, 'word points + 150 for the last bean standing');
+  assert.equal(S.players[a].score, 170);
+  assert.equal(r.rv.dare.pid, b, 'the first bean out gets the dare');
+  assert.equal(r.rv.longest.w, 'apple');
+});
+
+test('Word Chain: turns get shorter as the chain grows, never under 5 s; leaving and skipping', () => {
+  let S = lobby(2, 1, 'chain');
+  W.wsStart();
+  let r = S.r;
+  const words = ['apple', 'eagle', 'elbow', 'whale', 'easel', 'lemon', 'night', 'table', 'eight', 'tiger', 'radio', 'onion', 'nurse', 'enjoy', 'yacht', 'tulip', 'pizza'];
+  for (const w of words) { go(S); assert.equal(say(S, r.order[r.ti], w), true, w); }
+  assert.equal(r.chain.length, 17);
+  assert.equal(r.turnEnds - r.turnStart, 13000, '15 s − 1 s for every 8 words');
+  for (let i = 0; i < 200; i++) r.chain.push({ w: 'filler' + i, pid: null });
+  r.chain.push({ w: 'pizza', pid: null });
+  go(S); assert.equal(say(S, r.order[r.ti], 'anchor'), true);
+  assert.equal(r.turnEnds - r.turnStart, 5000, 'a very long chain still leaves 5 s a turn');
+
+  S = lobby(3, 1, 'chain'); W.wsStart(); r = S.r; go(S);
+  const [a, b, c] = r.order;
+  W.wsRemove(a);
+  assert.equal(r.order[r.ti], b, 'the player who left is out and the turn moves on');
+  assert.ok(!r.alive.includes(a));
+  W.wsSkip();
+  assert.equal(S.phase, 'wres', 'host skip: that player is out, one left, round over');
+  assert.equal(r.rv.win.pid, c);
+
+  S = lobby(2, 1, 'chain'); W.wsStart(); W.wsRemove('p1');
+  assert.equal(S.phase, 'lobby', 'one player left: the round is cancelled');
 });
