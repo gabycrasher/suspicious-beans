@@ -9,7 +9,7 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 - Everyone else opens the site on their own phone and types the room password. A laptop or TV can join as a watch-only big screen.
 - The host's device runs the game. Players connect to it directly over WebRTC with [PeerJS](https://peerjs.com), so there is no game server or database.
 - If two phones can't connect directly (mobile data, different networks, strict Wi-Fi), the game switches to a backup route after about 7 seconds. It relays messages through public MQTT brokers (EMQX, HiveMQ and Mosquitto) over secure WebSockets. Relayed messages are encrypted with a key made from the room password.
-- One site, five games. The admin password the host types picks which lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, **Bean Heads**, or **Word Sandwich** (whose lobby also plays **Word Chain**). Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
+- One site, six games. The admin password the host types picks which lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, **Bean Heads**, **Word Sandwich** (whose lobby also plays **Word Chain**), or **Charades**. Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
 - Everyone types their own answer; there are no multiple-choice options.
 - In the debate, every player takes a turn explaining why they put their answer, crew and imposters alike. In Online mode the screen shows the turn order, then the floor opens for arguing.
 - The host picks where you're playing:
@@ -53,6 +53,16 @@ Uses the same admin password as Word Sandwich: in that lobby the host switches *
 - Points: 10 for each word plus 5 for every letter past the level's shortest length, and 150 for the last bean standing, all times the level bonus. The first player out gets the dare, if dares are on.
 - Voice and typing work the same as Word Sandwich (only the player whose turn it is sees the mic). The results show the whole chain and its longest word.
 
+## 🎭 Charades
+For 2 or more players, unlocked by its own admin password. One player acts, everyone else guesses.
+- Players act in lobby order. The actor presses **I'm ready** (or passes), then after a 3-2-1 gets a set time on stage (45–120 s, 60 by default) to get through as many words as they can. Only the actor's phone is ever sent the word; everyone else sees its category and how many words it has. An actor who isn't ready within 45 seconds is skipped.
+- **Same room:** people shout their guesses and the actor taps whoever got it first.
+- **Online** (video call): players type or say their guess and the host's device checks it. Little words, word endings and small typos don't matter ("brush teeth" counts for "Brushing your teeth"). Wrong guesses show on everyone's screen. The actor can still tap a name if someone said it out loud.
+- The actor has 3 skips per turn and can undo the last point.
+- Points: 100 for each word you guess, and 50 to the actor for each word guessed, times the level bonus.
+- Five levels: easy actions and animals, then trickier ones, scenes and characters, movies, and finally sayings. The level goes up after everyone has acted once, twice or three times (the host picks), so everyone gets the same difficulty.
+- With dares on, a guesser who got nothing gets a dare; if nobody guessed anything, the actor does.
+
 ## Character categories
 The Bean Heads host can uncheck Anime, Video games, Books, or Cartoons & animated movies in the lobby. Categories overlap: turning off either matching category removes the identity. The selection is saved with the lobby and applies to the next deal. Most famous people and live-action characters remain available; crossover cards explicitly tagged as games, such as MrBeast's Fortnite appearance and Peter Parker, follow the Video games checkbox too.
 
@@ -61,12 +71,13 @@ All assignments are validated against their clue before a round starts. If a sma
 ## Files
 - `index.html`: layout and styles
 - `game.js`: game logic, networking, original bean art and sounds
-- `questions.js`: question pairs and dares (family, 18+, and Bean Heads lists)
+- `questions.js`: question pairs and dares (one dare list per game)
 - `characters.js`: the Bean Heads character list (names, aliases, emoji, true traits)
 - `heads.js`: the Bean Heads game (host logic, screens, picture pack)
 - `words.js`: Word Sandwich and Word Chain (letter picking, turns, voice input, word checking, screens)
+- `charades.js`: Charades (the words, guess checking, turns, screens)
 - `words/enable1.txt`: the word list both word games check against (public domain, see `words/README.md`)
-- `tests/`: run `node --test tests/heads.test.mjs tests/words.test.mjs`
+- `tests/`: run `node --test tests/heads.test.mjs tests/words.test.mjs tests/charades.test.mjs`
 - `pics/`: optional public character pictures for Bean Heads (see `pics/README.md`)
 
 All bean art, sounds and questions are original. Character art and photographs in `pics/` came from Pinterest and belong to their respective owners; their source image links are recorded in `pics/sources.json`.

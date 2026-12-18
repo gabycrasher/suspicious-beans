@@ -419,5 +419,18 @@ words: [
 "Say 5 words that rhyme with \"cake\" in 10 seconds 🎂",
 "Sing your next answer instead of saying it 🎶",
 "Do 10 squats, saying a different animal for each one 💪"
+],
+/* Charades dares (a guesser who got nothing, or the actor if nobody guessed anything) */
+charades: [
+"Take a slow-motion bow and thank your imaginary fans 🎭",
+"Act like a statue until someone makes you laugh 🗿",
+"Walk across the room like it's a fashion runway 💃",
+"Tell everyone what you ate today using only your hands 🤌",
+"Do your best impression of another player until they guess who it is 🤡",
+"Be a weather reporter in a huge storm for 15 seconds 🌪️",
+"Cry like a soap opera star over something tiny, like a lost sock 🧦",
+"Move in slow motion until the next turn starts 🐢",
+"Give an award speech for winning \"Worst Guesser of the Year\" 🏆",
+"Pretend the floor is lava until the next turn starts 🌋"
 ]
 };
