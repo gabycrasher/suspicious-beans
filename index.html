@@ -571,6 +571,135 @@ body.charades .cdn{font-family:'Lilita One',sans-serif;color:var(--accent2);-web
 .cres:last-child{border:none}
 .cres span:last-child{flex:none;font-size:13px;max-width:46%;text-align:right}
 .cres .ok{color:#17794b}
+/* ---------- Bean Cards: a green felt card table (sits on top of the family look) ---------- */
+body.cards{--accent:#d8263c;--accent2:#ffc93c;--muted:#5d6b62;background:radial-gradient(ellipse 90% 60% at 50% 20%,rgba(255,255,255,.13),transparent 70%),radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.8px) 0 0/9px 9px,linear-gradient(180deg,#14694a,#0a4030);background-color:#0b4a35;background-attachment:fixed}
+body.cards .card{--tint:#fff6dd}
+body.cards .card:nth-of-type(4n+2){--tint:#e9f7ec}
+body.cards .card:nth-of-type(4n+3){--tint:#ffecea}
+body.cards .card:nth-of-type(4n+4){--tint:#fff6dd}
+body.cards .lbl{color:#4e6b5c}
+body.cards .dare .lbl{color:#fff}
+body.cards .btn.pink,body.cards .seg button.on{background-color:#d8263c}
+body.cards #top .brand{color:#e2384c}
+body.cards .sheet{background:linear-gradient(180deg,#fff6dd,#fff 160px)}
+body.cards #app>.muted{color:#dff3e6}
+body.cards #bg span{opacity:.14}
+.kc{display:block;width:100%;height:auto;overflow:visible;font-family:'Lilita One',sans-serif;user-select:none}
+.kc .pupil{animation:none}
+.klogo{display:flex;flex-direction:column;align-items:center;margin:2px 0 12px}
+.klogo span{font-family:'Lilita One',sans-serif;font-size:clamp(34px,10.5vw,56px);line-height:1;color:#ffd23f;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);margin-top:-14px;position:relative}
+.kfan{display:flex;justify-content:center}
+.kfan .kc{width:78px;filter:drop-shadow(0 4px 0 rgba(43,29,58,.3))}
+.kfan .kc:nth-child(1){transform:rotate(-14deg) translate(16px,6px)}.kfan .kc:nth-child(2){transform:translateY(-4px);z-index:1}.kfan .kc:nth-child(3){transform:rotate(14deg) translate(-16px,6px)}
+.kban{margin:4px 0 0}
+/* the table */
+body.cards .card.ktable{margin:10px 0;padding:14px 12px 12px;color:#fff;background:radial-gradient(ellipse 80% 70% at 50% 38%,#2aa36f,#14734c 60%,#0d5638);border-color:var(--ink);box-shadow:inset 0 0 0 6px #8a5228,inset 0 0 0 9px #4d2a12,0 6px 0 var(--ink)}
+body.cards .card.ktable.color{background:radial-gradient(ellipse 80% 70% at 50% 38%,#4a53b8,#2c3180 60%,#1d2059)}
+.kseats{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;padding:8px 6px 6px;position:relative}
+.kseats::before,.kseats::after{content:'';margin:auto}
+.kseat{position:relative;flex:none;width:68px;text-align:center;border-radius:16px;padding:5px 3px 4px;background:rgba(0,0,0,.2);border:2.5px solid transparent;transition:background .2s,transform .2s}
+.kseat .bean{width:36px;height:44px;margin:0 auto}
+.kseat .nm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kseat.on{background:#ffd23f;color:#2b1d3a;border-color:var(--ink);transform:scale(1.07)}
+.kseat.off{opacity:.5}
+.kback{display:flex;justify-content:center;height:17px;margin-top:2px}
+.kback b{width:12px;height:17px;border-radius:3px;background:#c22f55;border:1.5px solid #fff;margin-left:-6px;box-shadow:0 0 0 1px rgba(43,29,58,.6)}
+.kback b.color{background:#2b1d3a}
+.kback b:first-child{margin-left:0}
+.kn{position:absolute;top:-7px;right:-5px;min-width:25px;height:25px;padding:0 5px;border-radius:99px;background:#fff;color:#2b1d3a;border:2.5px solid var(--ink);font:400 15px/20px 'Lilita One',sans-serif}
+.kseat.last .kn{background:#ff4b4b;color:#fff;animation:pulse .7s infinite}
+.karr{flex:none;width:0;height:0;border:6px solid transparent;border-left:8px solid #ffd23f;border-right:none;opacity:.9}
+.karr.back{transform:scaleX(-1)}
+.kmid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:8px 4px 4px;min-height:142px}
+.kdeck{position:relative;justify-self:end;width:76px;padding:0 0 17px;background:none;border:none;color:inherit;font:inherit;cursor:default}
+.kdeck small{position:absolute;left:0;right:0;bottom:-3px;font-size:12px;text-align:center}
+.kdeck .kc{position:relative}
+.kdeck .k1{position:absolute;top:-4px;left:-4px}
+.kdeck.go{cursor:pointer}.kdeck.go>.kc:not(.k1){animation:bob 1.3s ease-in-out infinite}
+.kcutter{position:absolute;left:-24px;top:26px;width:62px;transform:rotate(-90deg)}
+.kpile{position:relative;width:96px;height:135px;border-radius:12px;box-shadow:0 0 0 5px var(--glow,transparent),0 0 26px 6px var(--glow,transparent);transition:box-shadow .3s}
+.kpile .kc{position:absolute;inset:0;transform:rotate(var(--r));filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.kpile .drop{animation:kdrop .38s cubic-bezier(.3,1.3,.5,1)}
+.kpile .drop.up{--from:190px}.kpile .drop.down{--from:-150px}
+@keyframes kdrop{from{transform:translateY(var(--from)) rotate(calc(var(--r) + 50deg)) scale(1.25);opacity:.4}}
+.kempty{display:grid;place-items:center;width:100%;aspect-ratio:100/140;border:3px dashed rgba(255,255,255,.55);border-radius:12px;font-size:14px;line-height:1.2;text-align:center;color:#fff}
+.kside{justify-self:start;width:78px;text-align:center}
+.kside small{display:block;font-size:12px;line-height:1.15;margin-top:3px}
+.kcutinfo .kc{width:46px;margin:0 auto;transform:rotate(5deg)}
+.kpend{font-family:'Lilita One',sans-serif;font-size:42px;color:#ffd23f;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);animation:pulse .6s infinite}
+.kask{background:#fff;color:#2b1d3a;border:3px solid var(--ink);border-radius:18px;padding:7px 4px 6px;box-shadow:0 4px 0 var(--ink);animation:popIn .3s cubic-bezier(.2,1.6,.4,1)}
+.ks{width:38px;height:38px;display:block;margin:0 auto}
+.kask i{display:block;width:38px;height:38px;border-radius:50%;border:3px solid var(--ink);margin:0 auto}
+.kstat{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:7px 14px;border-radius:16px;background:rgba(0,0,0,.28)}
+.kstat.mine{background:#ffd23f;color:#2b1d3a}
+.kturn{font-family:'Lilita One',sans-serif;font-size:20px;line-height:1.15}
+.kstat .timer{font-size:21px;margin:0;white-space:nowrap}
+.ktable:not(.color) .kstat:not(.mine) .timer.hurry,.ktable.color .kstat:not(.mine) .timer.hurry{color:#ffb3b3}
+.kneed{margin:7px 6px 0;font-size:13.5px;text-align:center;min-height:19px}
+/* my hand: always in reach at the bottom of the screen */
+.khandbox{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));z-index:12;margin:0 -14px;padding:8px 10px 12px;background:linear-gradient(180deg,rgba(8,46,34,0),rgba(8,46,34,.93) 26px)}
+.khead{display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:15px;padding:0 6px;min-height:22px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.khand{padding:16px 0 20px}
+.krow{display:flex;justify-content:center}
+.krow+.krow{margin-top:var(--up)}
+.kcb{position:relative;flex:none;padding:0;border:none;background:none;cursor:pointer;transform:translateY(var(--y)) rotate(var(--rot));transition:transform .15s,filter .15s;filter:drop-shadow(-2px 2px 1px rgba(0,0,0,.28));touch-action:manipulation}
+.kcb.no{filter:brightness(.62) saturate(.75)}
+.kcb.sel{transform:translateY(-16px) scale(1.05);z-index:3;filter:drop-shadow(0 0 0 #ffd23f) drop-shadow(0 0 7px #ffd23f)}
+.kcb.new{animation:kin .4s cubic-bezier(.2,1.3,.4,1) backwards}
+@keyframes kin{from{transform:translate(-60px,-230px) rotate(-60deg) scale(.6);opacity:0}}
+.kcb.shakeX{animation:shake .4s}
+@media(hover:hover){.kcb:not(.no):not(.sel):hover{transform:translateY(calc(var(--y) - 9px)) rotate(var(--rot));z-index:2}}
+.kord{position:absolute;top:-13px;left:25px;width:25px;height:25px;border-radius:50%;background:#ffd23f;border:2.5px solid var(--ink);color:#2b1d3a;font:400 15px/20px 'Lilita One',sans-serif}
+.kacts{gap:8px;padding:0 4px}
+.kacts .btn{padding:11px 10px;font-size:18px;white-space:nowrap}
+.kacts .btn.full{white-space:normal;font-size:17px}
+.kpulse{animation:kpulse 1s infinite}
+@keyframes kpulse{50%{transform:scale(1.018);filter:brightness(1.1)}}
+.klog{padding:5px 2px;border-bottom:2px dashed rgba(43,29,58,.12);font-size:15px}
+.klog:last-child{border:none}
+.ksuits{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.ksuits button{font:inherit;color:#2b1d3a;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px 8px;box-shadow:0 5px 0 var(--ink);cursor:pointer}
+.ksuits button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.ksuits b{display:block;font-family:'Lilita One',sans-serif;font-weight:400;font-size:20px;margin-top:4px}
+.ksuits small{font-size:12.5px;opacity:.85}
+.krule{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:2px dashed rgba(43,29,58,.12);line-height:1.35;font-size:15px}
+.krule .kc{width:52px;flex:none}.krule .kc+.kc{margin-left:-38px}.krule .big-emoji{width:52px;flex:none;font-size:44px;text-align:center}
+/* the last card, and the results */
+body.cards .card.ktable.kbig{text-align:center;padding:22px 16px 24px;overflow:hidden}
+.kspot::before{content:'';position:absolute;inset:9px;border-radius:16px;background:radial-gradient(ellipse 46% 62% at 50% 56%,transparent 30%,rgba(5,20,15,.72))}
+.kspot>*{position:relative}
+.kwho{display:flex;justify-content:center;gap:6px}
+.kwho .bean{width:66px;height:80px}
+.kfaces{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px 0;perspective:900px}
+.kfaces .kc{width:118px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
+.ktense{animation:ktense .16s linear infinite,kgrow 5.2s ease-in both}
+@keyframes ktense{0%,100%{translate:-1px 0}50%{translate:1.5px 1px}}
+@keyframes kgrow{from{scale:.8}to{scale:1.2}}
+.kflip{animation:kflip .8s cubic-bezier(.3,1.2,.5,1) both}
+@keyframes kflip{from{transform:rotateY(180deg) scale(1.35);filter:brightness(0)}45%{filter:brightness(0)}70%{filter:brightness(1.7)}to{transform:none;filter:none}}
+.kbar{height:14px;border:3px solid var(--ink);border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden;max-width:320px;margin:26px auto 8px}
+.kbar i{display:block;height:100%;background:#ffd23f;transform-origin:left;animation:kfill linear both}
+@keyframes kfill{from{transform:scaleX(0)}}
+.kshow{animation:kshow .45s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes kshow{from{transform:translateY(20px) scale(.9);opacity:0}}
+.kwin .verdict{margin-bottom:0}
+.kwin .verdict small{color:#ffe9a8}
+.ktable .kcountlist{background:#fffdf6;color:#2b1d3a;border:3px solid var(--ink);border-radius:18px;padding:6px;margin:0 0 14px;text-align:left}
+.krow2{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:14px}
+.krow2+.krow2{margin-top:4px}
+.krow2.win{background:rgba(255,210,63,.4)}
+.krow2 .bean{width:36px;height:44px;flex:none}
+.krow2 .grow{min-width:0}
+.kminis{display:flex;flex-wrap:wrap;padding-left:13px;margin-top:3px}
+.kminis .kc{width:36px;margin-left:-13px}
+.kcount{text-align:center;flex:none}
+.kcount b{display:block;font:400 26px/1 'Lilita One',sans-serif}
+.kcount small{font-size:11.5px;color:var(--muted)}
+@media(min-width:620px){.kseat{width:86px}.kseat .bean{width:46px;height:56px}.kmid{min-height:170px}.kdeck{width:92px}.kcutter{width:84px;left:-38px;top:20px}.kpile{width:116px;height:163px}.kcutinfo .kc{width:58px}.kturn{font-size:24px}.kstat .timer{font-size:26px}.kneed{font-size:15px}.kacts .btn{font-size:20px}}
+@media(min-width:620px){.khandbox{margin:0;border-radius:24px}}
+/* short phones: a tighter table, so the hand never covers it */
+@media(max-height:740px) and (max-width:619px){.kban{display:none}body.cards .card.ktable:not(.kbig){margin-top:6px;padding:12px 10px 10px}.kback{display:none}.kseat{padding-bottom:2px}.kmid{min-height:112px;margin-top:4px}.kdeck{width:64px;padding-bottom:15px}.kcutter{width:54px;left:-22px;top:22px}.kpile{width:78px;height:110px}.kstat{margin-top:4px;padding:5px 12px}.kturn{font-size:18px}.kneed{font-size:12.5px;margin-top:4px}.khead b{display:none}.khead{min-height:0;justify-content:flex-end}.khand{padding-top:14px}.kacts .btn{padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){.kcb.new,.kpile .drop,.ktense,.kflip,.kshow{animation-duration:.01s}}
 @media(max-width:380px){.hcategory-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -587,11 +716,12 @@ body.charades .cdn{font-family:'Lilita One',sans-serif;color:var(--accent2);-web
 <canvas id="fx"></canvas>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="questions.js?v=13"></script>
+<script src="questions.js?v=14"></script>
 <script src="characters.js?v=25"></script>
-<script src="game.js?v=23"></script>
+<script src="game.js?v=24"></script>
 <script src="heads.js?v=22"></script>
 <script src="words.js?v=2"></script>
 <script src="charades.js?v=1"></script>
+<script src="cards.js?v=1"></script>
 </body>
 </html>

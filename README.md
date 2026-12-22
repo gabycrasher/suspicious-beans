@@ -9,7 +9,7 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 - Everyone else opens the site on their own phone and types the room password. A laptop or TV can join as a watch-only big screen.
 - The host's device runs the game. Players connect to it directly over WebRTC with [PeerJS](https://peerjs.com), so there is no game server or database.
 - If two phones can't connect directly (mobile data, different networks, strict Wi-Fi), the game switches to a backup route after about 7 seconds. It relays messages through public MQTT brokers (EMQX, HiveMQ and Mosquitto) over secure WebSockets. Relayed messages are encrypted with a key made from the room password.
-- One site, six games. The admin password the host types picks which lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, **Bean Heads**, **Word Sandwich** (whose lobby also plays **Word Chain**), or **Charades**. Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
+- One site, eight games. The admin password the host types picks which lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, **Bean Heads**, **Word Sandwich** (whose lobby also plays **Word Chain**), **Charades**, or **Bean Cards** (**Cutter** and **Color Beans**). Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
 - Everyone types their own answer; there are no multiple-choice options.
 - In the debate, every player takes a turn explaining why they put their answer, crew and imposters alike. In Online mode the screen shows the turn order, then the floor opens for arguing.
 - The host picks where you're playing:
@@ -63,6 +63,30 @@ For 2 or more players, unlocked by its own admin password. One player acts, ever
 - Five levels: easy actions and animals, then trickier ones, scenes and characters, movies, and finally sayings. The level goes up after everyone has acted once, twice or three times (the host picks), so everyone gets the same difficulty.
 - With dares on, a guesser who got nothing gets a dare; if nobody guessed anything, the actor does.
 
+## 🃏 Bean Cards
+For 2 to 16 players, unlocked by its own admin password. The lobby has two card games; the host switches **Which game?**. The host's device deals and checks every move, and each phone is only ever sent its own cards.
+
+**✂️ Cutter** (normal playing cards, 54 with the two jokers): get rid of all your cards first.
+- Two players get 9 cards each. With "Auto", up to 4 players use 1 deck, 5 to 9 use 2, and bigger tables use 3. The first player can start with any card.
+- Play a card with the same suit or the same number or letter as the card on top. If you can't or don't want to, pick one card and your turn ends. Clubs are called Flowers.
+- **8** skips the next player. **J** turns the game around. With two players, both mean you go again.
+- **A** goes on anything and asks for a suit. The next player can change it with their own A.
+- **2** makes the next player pick 2 and lose their turn. They can pass it on with any 2, the 3 of the same suit, or the Joker of the same color.
+- **3** makes them pick 3. They can pass it on with any 3 or the Joker of the same color, or play the 2 of the same suit and pick only 1 (their turn still ends).
+- **Jokers** make the next player pick 5. The black one goes on spades and flowers, the red one on hearts and diamonds. Only another Joker or the A Master stops it.
+- **The A Master (ace of spades)** blocks any 2, 3 or Joker aimed at you, and then the next player can play anything. With nothing to block, it works like any other A.
+- **The cutter card** lies face up under the deck. The 7 of its suit cuts the game: everyone's cards are counted and the fewest cards wins (a tie goes to the lower points). Nobody can cut until everyone has had two turns; before that it's a normal 7. The cutter card is never a 7 or a Joker.
+- The last card goes down face down. After about 5 seconds of drum roll it turns over, and that player wins.
+- Score: 100 for the winner, plus 5 for every card the others are left with (250 at most).
+
+**🌈 Color Beans** (Uno-style, 108 cards, original art and names): match the color, number or symbol. Skip, Reverse, +2, Wild and Wild +4. A picked card that fits can be played right away. A Wild +4 can be doubted: whoever is wrong picks (4 for a bluff, 6 for a wrong doubt). Say **Last bean!** when you're down to one card, or someone can catch you before the next player moves and you pick 2. The winner scores what everyone else is left with.
+
+**Host settings:** which game, online (default) or same room, time per turn (15 to 60 s), cards each, decks, dares, who wins a cut (fewest cards or lowest points), and two versions of the rules that work in both games:
+- **They add up:** when cards to pick are passed on, the numbers add (a 2 on a 2 is 4 cards). A 2 on a pile of 3s takes 2 off.
+- **Play matching cards together:** Q + Q, or all four 4s, in one turn. One of them has to fit; the last one you tap ends up on top. Two 2s give 4 cards, two 8s skip two players.
+
+In the same room, cards turn face down whenever it isn't your turn. If you run out of time, a card is picked for you. If you leave, your cards go back under the deck.
+
 ## Character categories
 The Bean Heads host can uncheck Anime, Video games, Books, or Cartoons & animated movies in the lobby. Categories overlap: turning off either matching category removes the identity. The selection is saved with the lobby and applies to the next deal. Most famous people and live-action characters remain available; crossover cards explicitly tagged as games, such as MrBeast's Fortnite appearance and Peter Parker, follow the Video games checkbox too.
 
@@ -76,8 +100,9 @@ All assignments are validated against their clue before a round starts. If a sma
 - `heads.js`: the Bean Heads game (host logic, screens, picture pack)
 - `words.js`: Word Sandwich and Word Chain (letter picking, turns, voice input, word checking, screens)
 - `charades.js`: Charades (the words, guess checking, turns, screens)
+- `cards.js`: Bean Cards (both games: rules, dealing, card art, screens)
 - `words/enable1.txt`: the word list both word games check against (public domain, see `words/README.md`)
-- `tests/`: run `node --test tests/heads.test.mjs tests/words.test.mjs tests/charades.test.mjs`
+- `tests/`: run `node --test tests/heads.test.mjs tests/words.test.mjs tests/charades.test.mjs tests/cards.test.mjs`
 - `pics/`: optional public character pictures for Bean Heads (see `pics/README.md`)
 
 All bean art, sounds and questions are original. Character art and photographs in `pics/` came from Pinterest and belong to their respective owners; their source image links are recorded in `pics/sources.json`.

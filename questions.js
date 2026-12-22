@@ -432,5 +432,17 @@ charades: [
 "Move in slow motion until the next turn starts 🐢",
 "Give an award speech for winning \"Worst Guesser of the Year\" 🏆",
 "Pretend the floor is lava until the next turn starts 🌋"
+],
+cards: [
+"Compliment the winner like they just won an Olympic medal 🥇",
+"Keep a completely straight face for 20 seconds while everyone tries to make you laugh 😐",
+"Hold your cards with your weak hand for the whole next deal 🤚",
+"Explain why losing was secretly your plan all along 🧐",
+"Cry over your leftover cards like a soap opera star 😭",
+"Bow to the winner and call them “Your Majesty” until the next deal ends 👑",
+"Do your best evil card villain laugh 😈",
+"Name five card games in ten seconds. Fail and you do ten jumping jacks 🏃",
+"Shuffle an invisible deck as dramatically as you can for 15 seconds 🎩",
+"Sing “I have too many cards” to any tune you like 🎤"
 ]
 };
