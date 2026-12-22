@@ -444,5 +444,17 @@ cards: [
 "Name five card games in ten seconds. Fail and you do ten jumping jacks 🏃",
 "Shuffle an invisible deck as dramatically as you can for 15 seconds 🎩",
 "Sing “I have too many cards” to any tune you like 🎤"
+],
+hungry: [
+"Make the loudest gulp you can, like a bean that just swallowed another bean 😋",
+"Do your best impression of the bean that beat you 👹",
+"Eat something in slow motion like it’s a nature documentary (or pretend to) 🎥",
+"Let the winner give you a silly nickname until the next game ends 🏷️",
+"Walk like a penguin to the nearest door and back 🐧",
+"Describe your last meal as if it was a five-star restaurant 👨‍🍳",
+"Say “please feed me” in three different voices 🥺",
+"Give a 15 second speech about why tic-tac-toe is a serious sport 🎙️",
+"Puff up your cheeks and don’t laugh for 15 seconds 🐡",
+"Name five foods that start with the same letter as your name. Fail and you do ten squats 🏋️"
 ]
 };

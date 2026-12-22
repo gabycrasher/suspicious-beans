@@ -9,7 +9,7 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 - Everyone else opens the site on their own phone and types the room password. A laptop or TV can join as a watch-only big screen.
 - The host's device runs the game. Players connect to it directly over WebRTC with [PeerJS](https://peerjs.com), so there is no game server or database.
 - If two phones can't connect directly (mobile data, different networks, strict Wi-Fi), the game switches to a backup route after about 7 seconds. It relays messages through public MQTT brokers (EMQX, HiveMQ and Mosquitto) over secure WebSockets. Relayed messages are encrypted with a key made from the room password.
-- One site, eight games. The admin password the host types picks which lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, **Bean Heads**, **Word Sandwich** (whose lobby also plays **Word Chain**), **Charades**, or **Bean Cards** (**Cutter** and **Color Beans**). Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
+- One site, nine games. The admin password the host types picks which lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, **Bean Heads**, **Word Sandwich** (whose lobby also plays **Word Chain**), **Charades**, **Bean Cards** (**Cutter** and **Color Beans**), or **Hungry Beans**. Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
 - Everyone types their own answer; there are no multiple-choice options.
 - In the debate, every player takes a turn explaining why they put their answer, crew and imposters alike. In Online mode the screen shows the turn order, then the floor opens for arguing.
 - The host picks where you're playing:
@@ -87,6 +87,19 @@ For 2 to 16 players, unlocked by its own admin password. The lobby has two card 
 
 In the same room, cards turn face down whenever it isn't your turn. If you run out of time, a card is picked for you. If you leave, your cards go back under the deck.
 
+## 🍽️ Hungry Beans
+Tic-tac-toe where bigger beans swallow smaller ones, for 2 to 16 players, unlocked by its own admin password. It plays the same online or in the same room.
+- Two sides, Red and Blue, with nine beans each: three small, three medium and three big. Three of your color in a row wins. Red starts.
+- On your turn, put one of your beans on the board, in any size you like, or move one that's already there.
+- A bean can go on an empty square or on top of any smaller bean, theirs or your own. Same size doesn't work.
+- Moving a bean frees whatever it had swallowed. If that gives the other side three in a row, they win, even if the same move made a line for you.
+- Swallowed beans are never sent to the players' phones, so you have to remember them. The host can switch on small dots that show how many are under there and which color.
+- **2 players:** one against one. They take turns being Red.
+- **3 or more:** the host picks **Teams** (shuffled every game, teammates take turns) or **Winner stays** (two play, the rest watch, and the loser goes to the back of the line). After a tie, both go to the back.
+- Out of time means you lose that turn. Three in a row loses the game. If the same position comes up three times, or after 90 moves, it's a tie.
+- Score: 100 for a win (everyone on the team gets it), 30 each for a tie. The loser gets a dare.
+- Host settings: time per turn (15 to 90 s), beans per side (9 or 6), dots, dares.
+
 ## Character categories
 The Bean Heads host can uncheck Anime, Video games, Books, or Cartoons & animated movies in the lobby. Categories overlap: turning off either matching category removes the identity. The selection is saved with the lobby and applies to the next deal. Most famous people and live-action characters remain available; crossover cards explicitly tagged as games, such as MrBeast's Fortnite appearance and Peter Parker, follow the Video games checkbox too.
 
@@ -101,8 +114,9 @@ All assignments are validated against their clue before a round starts. If a sma
 - `words.js`: Word Sandwich and Word Chain (letter picking, turns, voice input, word checking, screens)
 - `charades.js`: Charades (the words, guess checking, turns, screens)
 - `cards.js`: Bean Cards (both games: rules, dealing, card art, screens)
+- `hungry.js`: Hungry Beans (rules, teams, the beans, screens)
 - `words/enable1.txt`: the word list both word games check against (public domain, see `words/README.md`)
-- `tests/`: run `node --test tests/heads.test.mjs tests/words.test.mjs tests/charades.test.mjs tests/cards.test.mjs`
+- `tests/`: run `node --test tests/heads.test.mjs tests/words.test.mjs tests/charades.test.mjs tests/cards.test.mjs tests/hungry.test.mjs`
 - `pics/`: optional public character pictures for Bean Heads (see `pics/README.md`)
 
 All bean art, sounds and questions are original. Character art and photographs in `pics/` came from Pinterest and belong to their respective owners; their source image links are recorded in `pics/sources.json`.
