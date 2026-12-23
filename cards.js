@@ -3,10 +3,11 @@
    BEAN CARDS — one lobby, two card games (loaded after game.js, which calls the kd* functions).
    Cutter: normal playing cards. Match the suit or the rank, first to finish wins,
            and the 7 of the cutter card's suit ends the game early.
+           If the cutter card is a 7 itself, the cards are counted as soon as they're dealt.
    Color Beans: four colours, numbers and action cards. Original card art.
    The host's device deals and checks every move; each player is only sent their own hand.
    ===================================================================== */
-const KD_FIN_MS = 5200, KD_DEAL_MS = 2200, KD_TIMES = [15, 30, 45, 60];
+const KD_FIN_MS = 5200, KD_DEAL_MS = 2200, KD_SHUF_MS = 2600, KD_CUT_MS = 1500, KD_SEVEN_MS = 1500, KD_TIMES = [15, 30, 45, 60];
 const KD_SUITS = { S: ['Spades', '♠\uFE0E', 'B'], H: ['Hearts', '♥\uFE0E', 'R'], C: ['Flowers', '♣\uFE0E', 'B'], D: ['Diamonds', '♦\uFE0E', 'R'] };
 const KD_COLS = { r: ['Red', '#e5383b'], y: ['Yellow', '#f7b500'], g: ['Green', '#2fa84f'], b: ['Blue', '#2b7de9'] };
 const KD_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -83,24 +84,6 @@ function kdOk(r, id){
   if (x.j || top.j) return (x.j && top.j) || x.col === top.col;
   return x.s === top.s || x.r === top.r;
 }
-// the same thing in words, shown to everyone under the table
-function kdNeed(r){
-  const top = kdTop(r), p = r.pend, jok = c => c === 'B' ? 'the black Joker' : 'the red Joker';
-  if (r.game === 'color') {
-    if (p) return r.opts.stack ? (p.k === '+' ? 'Pass it on with a +2 or a Wild +4, or pick the cards' : 'Pass it on with another Wild +4, or pick the cards') : r.bluff ? 'Pick the cards, or doubt it' : 'No blocking this one: pick the cards';
-    const val = { S: 'a Skip', R: 'a Reverse', '+': 'a +2' };
-    return `Play ${KD_COLS[r.ask || top.s][0].toLowerCase()}${top.w ? '' : `, ${val[top.r] || 'a ' + top.r}`} or a Wild`;
-  }
-  if (p) {
-    if (p.k === 'X') return 'Only another Joker or the A Master (A♠\uFE0E) can block this';
-    const s = KD_SUITS[top.s][1];
-    return p.k === '2' ? `Block it with any 2, the 3${s}, ${jok(top.col)} or the A Master (A♠\uFE0E)` : `Block it with any 3, ${jok(top.col)} or the A Master (A♠\uFE0E). The 2${s} cuts it down by 2`;
-  }
-  if (r.open || !top) return 'Play any card you like';
-  if (r.ask) return `Play ${kdSuitSay(r.ask)}, an A or ${jok(KD_SUITS[r.ask][2])}`;
-  if (top.j) return `Play any ${top.col === 'B' ? 'black card (♠\uFE0E ♣\uFE0E)' : 'red card (♥\uFE0E ♦\uFE0E)'}, a Joker or an A`;
-  return `Play ${kdSuitSay(top.s)}, a${top.r === '8' ? 'n' : ''} ${top.r}${top.r === 'A' ? '' : ', an A'} or ${jok(top.col)}`;
-}
 
 /* =====================================================================
    HOST
@@ -119,20 +102,22 @@ function kdStart(){
   const game = st.kgame === 'color' ? 'color' : 'cut', decks = kdDecks(game, n, st.kdeck), per = kdPer(game, n, decks, st.khand);
   let deck = shuffle(kdNewDeck(game, decks)), cutter = null; const hands = {}, pile = [];
   const take = f => deck.splice(deck.findIndex(id => f(kdParse(id))), 1)[0];
-  if (game === 'cut') cutter = take(x => !x.j && x.r !== '7');          // turned face up under the deck for the whole game
+  if (game === 'cut') cutter = take(x => !x.j);          // turned face up under the deck for the whole game
   for (const id of parts) hands[id] = [];
   for (let k = 0; k < per; k++) for (const id of parts) hands[id].push(deck.pop());
   if (game === 'color') pile.push(take(x => /\d/.test(x.r) && !x.w));
   // the start moves one seat along every deal
   const from = S.order.indexOf(S.kFirst), first = from < 0 ? pick(parts) : S.order.slice(from + 1).concat(S.order.slice(0, from + 1)).find(id => parts.includes(id));
   S.kFirst = first;
-  const now = Date.now();
+  // shuffle, turn the cutter card up, deal, then the first turn starts. A 7 as the cutter card ends it there: nobody plays
+  const deal = Date.now() + KD_SHUF_MS + (cutter ? KD_CUT_MS : 0), seven = !!cutter && kdParse(cutter).r === '7';
   S.r = { kind: 'cards', game, n: ++S.round, level: 1, room: !!st.room, players: parts, hands, deck, pile, cutter, decks, per,
           opts: { stack: !!st.kstack, multi: !!st.kmulti, count: st.kcount === 'points' ? 'points' : 'cards' },
-          limit: (st.ktime || 30) * 1000, start: now + KD_DEAL_MS, ends: 0, turn: first, dir: 1, turns: 1, cutAt: 2 * n,
+          limit: (st.ktime || 30) * 1000, deal, start: deal + KD_DEAL_MS, seven, ends: 0, turn: first, dir: 1, turns: 1, cutAt: 2 * n,
           pend: null, ask: null, open: game === 'cut', drawn: null, bluff: null, called: {}, risk: null, miss: {}, dry: 0,
           seq: 1, last: null, log: [], fin: null, rv: null };
-  S.phase = 'kplay'; kdClock(); queueBroadcast(); return true;
+  S.phase = 'kplay'; kdClock(); if (seven) S.r.ends = S.r.start + KD_SEVEN_MS;
+  queueBroadcast(); return true;
 }
 function kdClock(){
   const S = H.S, r = S.r, q = S.players[r.turn], lim = !q || !q.online ? 5000 : (r.miss[r.turn] || 0) >= 2 ? Math.min(10000, r.limit) : r.limit;
@@ -166,9 +151,10 @@ function kdPut(pid, ids, suit){
     if (!r.opts.multi) return kdNo(pid, 'One card at a time in this game.');
     if (x.w || cs.some(id => kdParse(id).r !== x.r)) return kdNo(pid, 'Cards played together have to match.');
   }
-  // the first card has to fit; the rest only have to match it
+  if (r.drawn && (cs.length > 1 || cs[0] !== r.drawn)) return kdNo(pid, 'Play the card you just picked, or keep it.');
+  // the first card has to fit; the rest only have to match it. Nobody is told beforehand what fits: a wrong card costs you
   const lead = cs.find(id => kdOk(r, id));
-  if (!lead || (r.drawn && cs.length > 1)) return kdNo(pid, r.drawn ? 'Play the card you just picked, or keep it.' : kdNeed(r) + '.');
+  if (!lead) return kdFine(pid, cs);
   if (lead !== cs[0]) cs = [lead, ...cs.filter(id => id !== lead)];
   const n = cs.length, left = hand.length - n, block = r.game === 'cut' && !!r.pend && x.r === 'A';
   const less = r.game === 'cut' && x.r === '2' && r.pend && r.pend.k === '3' ? Math.max(0, r.pend.n - 2 * n) : 0;    // a 2 on a 3: pick only what's left over
@@ -177,7 +163,8 @@ function kdPut(pid, ids, suit){
   const had = r.game === 'color' && hand.some(id => !cs.includes(id) && kdParse(id).s === (r.ask || kdTop(r).s));
   const before = r.pend;
   r.hands[pid] = hand.filter(id => !cs.includes(id)); r.miss[pid] = 0; r.dry = 0; r.risk = null;
-  if (!left && !less) return kdFinal(pid, cs);              // that was the last card: everyone waits for it to turn over
+  // that was the last card: everyone waits for it to turn over. In Color Beans a last +2 or Wild +4 still counts (Uno's own rule)
+  if (!left && !less) return kdFinal(pid, cs, r.game !== 'color' || !/^(\+|w4)$/.test(x.r) ? 0 : (x.r === '+' ? 2 * n : 4) + (r.opts.stack && before ? before.n : 0));
   r.pile.push(...cs); r.open = false; r.ask = asks ? suit : null; r.pend = null; r.bluff = null;
   r.last = { pid, act: 'put', cs: cs.map(kdCode) };
   const what = cs.map(kdSay).join(' + '), base = r.opts.stack && before ? before.n : 0, two = r.players.length === 2;
@@ -212,6 +199,17 @@ function kdPut(pid, ids, suit){
   if (r.pend) fxTo(r.turn, { kind: 'sfx', s: 'boing' });
   queueBroadcast(); return true;
 }
+// a wrong card: it goes back to your hand, you pick one more (on top of any cards aimed at you), and your turn is over
+function kdFine(pid, cs){
+  const r = H.S.r, n = kdGive(pid, (r.pend ? r.pend.n : 0) + 1).length, what = cs.map(kdSay).join(' + '), many = cs.length > 1;
+  r.pend = null; r.bluff = null; r.risk = null; r.miss[pid] = 0;
+  if (n) r.dry = 0; else r.dry++;
+  r.last = { pid, act: 'fine', n, cs: cs.map(kdCode), at: r.turns };
+  kdNote(pid, `played ${what}, but ${many ? 'they don’t' : 'it doesn’t'} fit: took ${many ? 'them' : 'it'} back${n ? ` and picked ${n} more` : ''}`);
+  kdTell(`❌ ${what} ${many ? 'don’t' : 'doesn’t'} fit! ${kdNm(pid)} ${n ? `picks ${n} more` : `takes ${many ? 'them' : 'it'} back`}.`, 'buzz');
+  if (r.dry >= r.players.length) return kdTally(null);
+  kdEndTurn(); queueBroadcast(); return true;
+}
 function kdPick(pid){
   const S = H.S, r = S.r, p = r.pend; if (r.drawn) return false;
   const got = kdGive(pid, p ? p.n : 1), n = got.length; r.risk = null;
@@ -220,8 +218,9 @@ function kdPick(pid){
   if (p) { r.pend = null; r.bluff = null; kdNote(pid, `picked ${n} cards`); kdTell(`😱 ${kdNm(pid)} picks ${n} cards!`, 'thud'); }
   else kdNote(pid, n ? 'picked a card' : 'had to pass (no cards left to pick)');
   if (r.dry >= r.players.length) return kdTally(null);      // nobody can move and there's nothing left to pick
-  // Color Beans: a picked card that fits may go down straight away
-  if (!p && r.game === 'color' && n && kdOk(r, got[0])) { r.drawn = got[0]; r.seq++; r.ends = Math.max(r.ends, Date.now() + 8000); queueBroadcast(); return true; }
+  // a card you chose to pick may go down straight away; cards you were made to pick (2, 3, Joker, +2, Wild +4) end your turn.
+  // We ask every time, or the question itself would say that it fits
+  if (!p && n) { r.drawn = got[0]; r.seq++; r.ends = Math.max(r.ends, Date.now() + 8000); queueBroadcast(); return true; }
   kdEndTurn(); queueBroadcast(); return true;
 }
 // Color Beans: "you had the right colour, so that Wild +4 wasn't allowed"
@@ -243,41 +242,45 @@ function kdAuto(){
   if (!r.drawn) kdPick(pid);
   if (H.S.phase === 'kplay' && r.drawn) { kdEndTurn(); queueBroadcast(); }
 }
-function kdFinal(pid, cs){
+function kdFinal(pid, cs, owe){
   const S = H.S, r = S.r, now = Date.now();
-  r.fin = { pid, cs, at: now, ends: now + KD_FIN_MS }; r.pend = null; r.bluff = null; r.drawn = null; r.seq++;
+  r.fin = { pid, cs, owe, at: now, ends: now + KD_FIN_MS }; r.pend = null; r.bluff = null; r.drawn = null; r.seq++;
   kdNote(pid, cs.length > 1 ? `put down their last ${cs.length} cards…` : 'put down their last card…');
   S.phase = 'kfin'; queueBroadcast(); return true;
 }
-// the game was cut (or is stuck): count everyone's cards
+// the game was cut (or is stuck, or never started because the cutter card is a 7): count everyone's cards
 function kdTally(by){
   const r = H.S.r, L = r.players.map(id => ({ id, n: r.hands[id].length, p: r.hands[id].reduce((t, c) => t + kdPts(c), 0) }));
-  const key = r.opts.count === 'points' ? ['p', 'n'] : ['n', 'p'];
+  const key = r.seven || r.opts.count === 'points' ? ['p', 'n'] : ['n', 'p'];
   L.sort((a, b) => a[key[0]] - b[key[0]] || a[key[1]] - b[key[1]]);
-  return kdRes(by ? 'cut' : 'stuck', L.filter(x => x.n === L[0].n && x.p === L[0].p).map(x => x.id), by);
+  return kdRes(r.seven ? 'seven' : by ? 'cut' : 'stuck', L.filter(x => x.n === L[0].n && x.p === L[0].p).map(x => x.id), by);
 }
 function kdRes(how, win, by){
   const S = H.S, r = S.r, deltas = {};
   const rows = r.players.map(pid => ({ pid, n: r.hands[pid].length, p: r.hands[pid].reduce((t, c) => t + kdPts(c), 0), cs: kdSorted(r.hands[pid]).map(kdCode) }))
-    .sort((a, b) => win.includes(b.pid) - win.includes(a.pid) || (r.opts.count === 'points' && how !== 'out' ? a.p - b.p : a.n - b.n || a.p - b.p));
-  const rest = rows.filter(x => !win.includes(x.pid)), prize = r.game === 'color' ? rest.reduce((t, x) => t + x.p, 0) : Math.min(250, 100 + 5 * rest.reduce((t, x) => t + x.n, 0));
+    .sort((a, b) => win.includes(b.pid) - win.includes(a.pid) || (how === 'seven' || (r.opts.count === 'points' && how !== 'out') ? a.p - b.p : a.n - b.n || a.p - b.p));
+  const rest = rows.filter(x => !win.includes(x.pid)), prize = how === 'seven' ? 100 : r.game === 'color' ? rest.reduce((t, x) => t + x.p, 0) : Math.min(250, 100 + 5 * rest.reduce((t, x) => t + x.n, 0));
   for (const pid of win) if (S.players[pid]) { deltas[pid] = prize; S.players[pid].score += prize; }
   let dare = null;
   const pool = (window.DARES || {}).cards || [], low = rest[rest.length - 1];
   if (S.settings.dares && pool.length && low) dare = { pid: low.pid, text: pick(pool) };
-  r.rv = { how, win, by: by || null, cs: r.fin ? r.fin.cs.map(kdCode) : r.last && r.last.cs ? r.last.cs : [], rows, deltas, dare, at: Date.now() + 200 };
+  r.rv = { how, win, by: by || null, got: r.fin && r.fin.got || null, cs: how === 'seven' ? [kdCode(r.cutter)] : r.fin ? r.fin.cs.map(kdCode) : r.last && r.last.cs ? r.last.cs : [], rows, deltas, dare, at: Date.now() + 200 };
   r.seq++; S.phase = 'kres'; S.done++; queueBroadcast(); return true;
 }
 function kdTick(now){
   const S = H.S, r = S.r;
-  if (S.phase === 'kplay' && now > r.ends) kdAuto();
-  else if (S.phase === 'kfin' && now > r.fin.ends) { r.pile.push(...r.fin.cs); kdRes('out', [r.fin.pid]); }
+  if (S.phase === 'kplay' && now > r.ends) { if (r.seven) kdTally(null); else kdAuto(); }
+  else if (S.phase === 'kfin' && now > r.fin.ends) {
+    r.pile.push(...r.fin.cs);
+    if (r.fin.owe) { const who = kdSeat(r, 1), n = kdGive(who, r.fin.owe).length; r.fin.got = { pid: who, n }; kdNote(who, `picked ${n} cards from that last card`); }
+    kdRes('out', [r.fin.pid]);
+  }
 }
-function kdSkip(){ const S = H.S, r = S.r; if (S.phase === 'kplay') kdAuto(); else if (S.phase === 'kfin') r.fin.ends = 0; }
+function kdSkip(){ const S = H.S, r = S.r; if (S.phase === 'kplay') { if (r.seven) kdTally(null); else if (Date.now() >= r.deal) kdAuto(); } else if (S.phase === 'kfin') r.fin.ends = 0; }
 function kdRemove(pid){
   const S = H.S, r = S.r; if (S.phase === 'kres') { r.players = r.players.filter(x => x !== pid); return; }
   if (r.players.length <= 2 || (r.fin && r.fin.pid === pid)) { S.phase = 'lobby'; S.r = null; fxAll({ kind: 'toast', msg: 'Deal cancelled — not enough beans left 😅', big: true }); return; }
-  const mine = r.turn === pid && S.phase === 'kplay', next = mine ? kdSeat(r, 1) : r.turn;
+  const mine = r.turn === pid && S.phase === 'kplay' && !r.seven, next = mine ? kdSeat(r, 1) : r.turn;
   r.deck.unshift(...shuffle(r.hands[pid])); delete r.hands[pid];          // their cards go to the bottom of the deck
   r.players = r.players.filter(x => x !== pid);
   if (r.risk === pid) r.risk = null;
@@ -286,7 +289,7 @@ function kdRemove(pid){
 }
 /* messages from players; returns true when the view changed. d.q is the move they were looking at, so a double tap can't act twice */
 function kdRecv(pid, d){
-  const S = H.S, r = S.r; if (!r || r.kind !== 'cards' || S.phase !== 'kplay' || !r.players.includes(pid)) return false;
+  const S = H.S, r = S.r; if (!r || r.kind !== 'cards' || S.phase !== 'kplay' || r.seven || !r.players.includes(pid)) return false;
   const mine = r.turn === pid && d.q === r.seq, now = Date.now();
   switch (d.t) {
     case 'kput': return mine && kdPut(pid, d.ids, String(d.suit || ''));
@@ -308,15 +311,15 @@ function kdRecv(pid, d){
 }
 /* what each player may see: their own hand, and only how many cards everyone else has */
 function kdView(v, pid){
-  const S = H.S, r = S.r, ph = S.phase, mine = ph === 'kplay' && r.turn === pid;
-  const R = v.r = { kind: 'cards', game: r.game, n: r.n, level: 1, room: r.room, opts: r.opts, limit: r.limit, start: r.start, seq: r.seq, turn: r.turn, dir: r.dir,
+  const S = H.S, r = S.r, ph = S.phase, mine = ph === 'kplay' && r.turn === pid && !r.seven;
+  const R = v.r = { kind: 'cards', game: r.game, n: r.n, level: 1, room: r.room, opts: r.opts, limit: r.limit, deal: r.deal, start: r.start, seven: r.seven, seq: r.seq, turn: r.seven ? null : r.turn, dir: r.dir,
     seats: r.players.map(id => ({ pid: id, n: (r.hands[id] || []).length })), pile: r.pile.slice(-3).map(kdCode), pileN: r.pile.length, deckN: r.deck.length,
     cutter: r.cutter && kdCode(r.cutter), canCut: kdCanCut(r), cutIn: Math.max(0, r.cutAt + 1 - r.turns), log: r.log };
   const hand = r.hands[pid];
-  if (hand) v.me.hand = kdSorted(hand).map(id => ({ id, ok: mine && kdOk(r, id) }));
+  if (hand) v.me.hand = kdSorted(hand).map(id => ({ id }));          // not which ones fit: working that out is the game
   v.me.turn = mine;
   if (ph === 'kplay') {
-    Object.assign(R, { ends: r.ends, pend: r.pend, ask: r.ask, open: r.open, last: r.last, need: kdNeed(r), doubt: !!(r.bluff && r.pend), risk: r.risk });
+    Object.assign(R, { ends: r.ends, pend: r.pend, ask: r.ask, open: r.open, last: r.last, doubt: !!(r.bluff && r.pend), risk: r.risk });
     if (mine) v.me.drawn = r.drawn;
     v.me.called = !!r.called[pid];
   }
@@ -467,22 +470,24 @@ function kdPatchLobby(){
 }
 function kdRulesSheet(g, stack, multi, count){
   kdDefs();
+  const fine = '<div class="krule"><div class="big-emoji">❌</div><div><b>No hints:</b> your phone won’t tell you which cards fit. Play a wrong one and you take it back, pick <b>one more</b> and lose your turn. If cards were aimed at you, you pick those too.</div></div>';
   const row = (c, t) => `<div class="krule">${(Array.isArray(c) ? c : [c]).map(x => kdCard(x, '', x === 'S7')).join('')}<div>${t}</div></div>`;
-  const cut = `<p>Get rid of all your cards first. On your turn, play one card with the <b>same suit</b> or the <b>same number or letter</b> as the card on top. Can’t, or don’t want to? Pick one from the deck and your turn is over.</p>
-    ${row('S8', '<b>8</b> skips the next bean. With two players you go again.')}${row('CJ', '<b>J</b> turns the game around. With two players you go again.')}
+  const cut = `<p>Get rid of all your cards first. On your turn, play one card with the <b>same suit</b> or the <b>same number or letter</b> as the card on top. Can’t, or don’t want to? Pick one from the deck. You can play that card right away or keep it.</p>
+    ${fine}${row('S8', '<b>8</b> skips the next bean. With two players you go again.')}${row('CJ', '<b>J</b> turns the game around. With two players you go again.')}
     ${row('HA', '<b>A</b> goes on anything. You ask for a suit, like Flowers, and the next bean has to play it. They can change it with their own A.')}
-    ${row('D2', '<b>2</b>: the next bean picks 2 cards and loses their turn. They can block it with any other 2, a 3 of the same suit, the Joker of the same color, or the A Master.')}
+    ${row('D2', '<b>2</b>: the next bean picks 2 cards and loses their turn, so they can’t play after picking. They can block it with any other 2, a 3 of the same suit, the Joker of the same color, or the A Master.')}
     ${row('D3', '<b>3</b>: the same, but 3 cards. A 2 of the same suit cuts it down, so they only pick 1.')}
     ${row(['XB', 'XR'], '<b>Jokers</b>: pick 5. The black one goes on ♠\uFE0E and ♣\uFE0E, the red one on ♥\uFE0E and ♦\uFE0E. Only another Joker or the A Master blocks it.')}
     ${row('SA', '<b>The A Master (A♠\uFE0E)</b> blocks any 2, 3 or Joker aimed at you. Then the next bean can play anything.')}
-    ${row('S7', `<b>Cutting:</b> one card lies face up under the deck. Say it’s the 6♠\uFE0E: then the <b>7♠\uFE0E</b> cuts the game. Everyone’s cards are counted and whoever has the <b>${count === 'points' ? 'lowest points' : 'fewest cards'}</b> wins, so be careful when you use it. You can cut once everyone has had two turns.`)}
+    ${row('S7', `<b>Cutting:</b> one card lies face up under the deck. Say it’s the 6♠\uFE0E: then the <b>7♠\uFE0E</b> cuts the game. Your phone won’t point it out, so watch for it. Everyone’s cards are counted and whoever has the <b>${count === 'points' ? 'lowest points' : 'fewest cards'}</b> wins, so be careful when you use it. You can cut once everyone has had two turns.`)}
+    ${row('H7', '<b>If the face-up card is a 7 itself</b>, there’s no game: everyone’s cards are counted straight away and the <b>lowest points</b> win.')}
     <p class="small muted">Points: numbers count as they are, J 11, Q 12, K 13, A 15, 2 is 20, 3 is 30, Joker 50, A Master 60.</p>`;
-  const color = `<p>Get rid of all your cards first. Match the <b>color</b>, the <b>number</b> or the <b>symbol</b> on top. If you can’t, pick one card. If it fits, you can play it right away.</p>
-    ${row('rS', '<b>Skip</b>: the next bean misses a turn.')}${row('gR', '<b>Reverse</b>: turns the game around. With two players you go again.')}${row('b+', '<b>+2</b>: the next bean picks 2 and misses a turn.')}
+  const color = `<p>Get rid of all your cards first. Match the <b>color</b>, the <b>number</b> or the <b>symbol</b> on top. If you can’t, pick one card. You can play that one right away or keep it.</p>
+    ${fine}${row('rS', '<b>Skip</b>: the next bean misses a turn.')}${row('gR', '<b>Reverse</b>: turns the game around. With two players you go again.')}${row('b+', '<b>+2</b>: the next bean picks 2 and misses a turn.')}
     ${row('w', '<b>Wild</b>: goes on anything. You choose the color.')}
     ${row('w4', '<b>Wild +4</b>: choose the color, and the next bean picks 4. You’re only supposed to play it when you have nothing in the current color. The next bean can <b>doubt</b> you: if you were bluffing, you pick the 4. If you weren’t, they pick 6.')}
     <div class="krule"><div class="big-emoji">🫘</div><div><b>Last bean!</b> Tap it when you’re about to have one card left. If you forget and someone catches you before the next bean plays, you pick 2.</div></div>
-    <p class="small muted">The winner scores what’s left in everyone else’s hand: numbers as they are, action cards 20, wilds 50.</p>`;
+    <p class="small muted">The winner scores what’s left in everyone else’s hand: numbers as they are, Skip, Reverse and +2 are 20, wilds 50. If the last card is a +2 or a Wild +4, the next bean still picks those cards first, and they count.</p>`;
   sheet(`<h2>${g === 'color' ? '🌈 Color Beans' : '✂️ Cutter'}</h2>${g === 'color' ? color : cut}
     <div class="card small"><b>In this lobby:</b> passed-on cards ${stack ? '<b>add up</b> (a 2 on a 2 means 4 cards)' : '<b>don’t add up</b> (only the newest card counts)'}. ${multi ? 'Cards that match <b>can be played together</b>. The first one has to fit, and the last one ends up on top.' : 'You play <b>one card at a time</b>.'}</div>`);
 }
@@ -493,16 +498,28 @@ function kdBanner(){
   return `<div class="center kban"><span class="chip">Deal ${r.n}</span> <button class="chip" id="kRules">📖 Rules</button>${r.room ? ' <span class="chip">🛋️ Same room</span>' : ''}</div>`;
 }
 const kdBindRules = () => { const r = V.r; if ($('#kRules')) $('#kRules').onclick = () => kdRulesSheet(r.game, r.opts.stack, r.opts.multi, r.opts.count); };
+// the deck splits in two and riffles back together, twice; then the cutter card turns up on top
+function kdShufHTML(){
+  const r = V.r, off = Math.round(r.deal - hostNow() - KD_SHUF_MS - (r.cutter ? KD_CUT_MS : 0));
+  return `<div class="kshuf" id="kShuf" style="--off:${off}ms"><div class="kshd">${Array.from({ length: 12 }, (_, i) => `<i style="--i:${i};--d:${i % 2 ? 1 : -1}">${kdBack(r.game)}</i>`).join('')}${r.cutter ? `<span class="kturnup" style="--at:${KD_SHUF_MS}ms">${kdCard(r.cutter, '', r.seven)}</span>` : ''}</div>
+    <div class="kshp"><b${r.cutter ? ` class="kgone" style="--at:${KD_SHUF_MS}ms"` : ''}>🔀 Shuffling…</b>${r.cutter ? `<b class="kcome" style="--at:${KD_SHUF_MS}ms">✂️ ${r.seven ? 'It’s a 7! Everyone counts' : `${esc(kdSay(r.cutter))} is face up`}</b>` : ''}</div></div>`;
+}
+function kdShufSound(r, left){
+  const S = SFX, T = r.cutter ? left - KD_CUT_MS : left; if (T < KD_SHUF_MS - 700) return;          // joined halfway: no sound
+  if (S.on()) for (const at of [.55, 1.7]) for (let i = 0; i < 18; i++) S.n(.022, .05 + i * .004, at + i * .026, 2400 + i * 60, 'bandpass');
+  if (r.cutter) setTimeout(() => { if (V && V.r && V.r.start === r.start) { sfx(r.seven ? 'boom' : 'flip'); if (r.seven) vib([90, 40, 200]); } }, T);
+}
 function drawKPlay(){
-  const r = V.r, me = V.me; kdDefs(); scrollTo(0, 0);
+  const r = V.r, me = V.me, left = r.deal - hostNow(); kdDefs(); scrollTo(0, 0);
   $('#app').innerHTML = `${kdBanner()}
-    <div class="card ktable ${r.game}"><div class="kseats" id="kSeats"></div>
+    <div class="card ktable ${r.game}${left > 0 ? ' shuf' : ''}"><div class="kseats" id="kSeats"></div>
       <div class="kmid"><button class="kdeck" id="kDeck" aria-label="Pick a card"></button><div class="kpile" id="kPile"></div><div class="kside" id="kSide"></div></div>
-      <div class="kstat"><div class="kturn" id="kTurn"></div><div class="timer" data-ends="${r.ends}"></div></div><p class="kneed" id="kNeed"></p></div>
+      <div class="kstat"><div class="kturn" id="kTurn"></div><div class="timer" data-ends="${r.ends}"></div></div><p class="kneed" id="kNeed"></p>${left > 0 ? kdShufHTML() : ''}</div>
     ${me.hand ? '<div class="khandbox" id="kBox"><div class="khead" id="kHead"></div><div class="khand" id="kHand"></div><div class="row kacts" id="kActs"></div></div>' : `<div class="card center"><p class="muted" style="margin:0">${me.spec ? '📺 You’re watching. Cards stay secret here too.' : '⏳ You join in on the next deal.'}</p></div>`}
     <div class="card klogcard"><h3>📜 What happened</h3><div id="kLog"></div><button class="btn sm white" id="kRules2" style="margin-top:12px">📖 How to play</button></div>`;
   kdBindRules(); $('#kRules2').onclick = () => $('#kRules').onclick();      // short phones hide the one at the top
   $('#kDeck').onclick = () => { if (V.me.turn && !V.me.drawn) kdPickUp(); };
+  if (left > 0) setTimeout(() => { const el = $('#kShuf'); if (el && V.phase === 'kplay' && V.r.start === r.start) { el.remove(); $('.ktable').classList.remove('shuf'); patchKPlay(); } }, left);
 }
 function patchKPlay(){
   const r = V.r, me = V.me, who = P(r.turn), nm = esc(who.name), game = r.game;
@@ -510,46 +527,52 @@ function patchKPlay(){
   if (kdSet('#kSeats', r.seats.map((s, i) => {
     const p = P(s.pid), on = s.pid === r.turn, k = Math.min(s.n, 7);
     return `${i ? `<i class="karr${r.dir < 0 ? ' back' : ''}"></i>` : ''}<div class="kseat${on ? ' on' : ''}${s.pid === ME.pid ? ' me' : ''}${p.on === false ? ' off' : ''}${s.n === 1 ? ' last' : ''}" data-seat="${esc(s.pid)}">${beanSVG(p.av)}<div class="nm">${s.pid === ME.pid ? 'You' : esc(p.name)}</div><div class="kback">${Array.from({ length: k }, () => `<b class="${game}"></b>`).join('')}</div><div class="kn">${s.n}</div></div>`;
-  }).join(''))) { const box = $('#kSeats'), el = $('#kSeats .on'); if (el && box.scrollWidth > box.clientWidth) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' }); }
+  }).join(''))) kdSeatInView();
   kdSet('#kDeck', `${r.cutter ? `<span class="kcutter">${kdCard(r.cutter)}</span>` : ''}${r.deckN ? kdBack(game, 'k1') + kdBack(game) : '<span class="kempty">empty</span>'}<small>${r.deckN} left</small>`);
   $('#kDeck').classList.toggle('go', !!(me.turn && !me.drawn));
-  const put = r.last && r.last.act === 'put', from = put && r.last.pid === ME.pid ? 'up' : 'down';
-  kdSet('#kPile', r.pile.length ? r.pile.map((c, i) => { const no = r.pileN - r.pile.length + i; return kdCard(c, i === r.pile.length - 1 && put ? 'drop ' + from : '').replace('<svg ', `<svg data-no="${no}" style="--r:${(no * 47 % 23) - 11}deg" `); }).join('') : '<span class="kempty">Play any card</span>');
+  const put = r.last && r.last.act === 'put', fine = r.last && r.last.act === 'fine', from = r.last && r.last.pid === ME.pid ? 'up' : 'down';
+  kdSet('#kPile', r.pile.length ? r.pile.map((c, i) => { const no = r.pileN - r.pile.length + i; return kdCard(c, i === r.pile.length - 1 && put ? 'drop ' + from : '').replace('<svg ', `<svg data-no="${no}" style="--r:${(no * 47 % 23) - 11}deg" `); }).join('') + (fine ? `<span class="kwrong ${from}" data-at="${r.last.at}">${r.last.cs.map((c, i, L) => kdCard(c).replace('<svg ', `<svg style="--r:${(i - (L.length - 1) / 2) * 13}deg" `)).join('')}<b>❌</b></span>` : '') : `<span class="kempty">${r.seven ? 'Nobody plays' : 'Play any card'}</span>`);
   $('#kPile').style.setProperty('--glow', r.ask && KD_COLS[r.ask] ? KD_COLS[r.ask][1] : 'transparent');
   kdSet('#kSide', r.pend ? `<div class="kpend">+${r.pend.n}</div>` : r.ask ? `<div class="kask">${KD_SUITS[r.ask] ? kdSuitSVG(r.ask) : `<i style="background:${KD_COLS[r.ask][1]}"></i>`}<small>${KD_SUITS[r.ask] ? KD_SUITS[r.ask][0] : KD_COLS[r.ask][0]}</small></div>`
-    : r.cutter ? `<div class="kcutinfo">${kdCard((r.cutter[0]) + '7', '', true)}<small>${r.canCut ? 'cuts the game' : `can cut in ${r.cutIn} turn${r.cutIn > 1 ? 's' : ''}`}</small></div>` : '');
-  const noBlock = r.pend && !me.hand?.some(c => c.ok);
-  kdSet('#kTurn', me.turn ? (me.drawn ? `You picked ${esc(kdSay(me.drawn))}. Play it?` : r.pend ? (noBlock ? `😱 You have to pick ${r.pend.n}` : `😱 Pick ${r.pend.n}, or block it!`) : '👉 Your turn!') : r.pend ? `😬 ${r.pend.n} cards are aimed at ${nm}` : `⏳ ${nm}’s turn`);
+    : r.cutter ? `<div class="kcutinfo"><b>✂️</b><small>${r.seven ? 'It’s a 7!' : r.canCut ? 'Cutting is on' : `No cutting for ${r.cutIn} turn${r.cutIn > 1 ? 's' : ''}`}</small></div>` : '');
+  kdSet('#kTurn', r.seven ? '✂️ It’s a 7! Counting…' : me.turn ? (me.drawn ? `You picked ${esc(kdSay(me.drawn))}. Play or keep?` : r.pend ? (kdNoPass(r) ? `😱 You have to pick ${r.pend.n}` : `😱 Pick ${r.pend.n}, or block it!`) : '👉 Your turn!') : r.pend ? `😬 ${r.pend.n} cards are aimed at ${nm}` : `⏳ ${nm}’s turn`);
   $('.kstat').classList.toggle('mine', !!me.turn);
-  kdSet('#kNeed', esc(r.need));
-  kdSet('#kLog', r.log.length ? r.log.slice().reverse().map(l => `<div class="klog"><b>${l.pid === ME.pid ? 'You' : esc(P(l.pid).name)}</b> ${esc(l.t)}</div>`).join('') : `<p class="small muted" style="margin:0">Nothing yet. ${game === 'color' ? 'Match the card on the table.' : 'The first bean can play any card.'}</p>`);
-  if (me.hand) kdHand();
+  kdSet('#kNeed', r.seven ? 'The face-up card is a 7, so the lowest points win' : r.open && !r.pend ? 'Anything goes: play any card you like' : 'Wrong card? You take it back and pick 1 more');
+  kdSet('#kLog', r.log.length ? r.log.slice().reverse().map(l => `<div class="klog"><b>${l.pid === ME.pid ? 'You' : esc(P(l.pid).name)}</b> ${esc(l.t)}</div>`).join('') : `<p class="small muted" style="margin:0">Nothing yet. ${r.seven ? 'The face-up card is a 7, so the cards are just counted.' : game === 'color' ? 'Match the card on the table.' : 'The first bean can play any card.'}</p>`);
+  if (me.hand) { $('#kBox').classList.toggle('hidden', !!$('#kShuf')); kdHand(); }
+}
+// Color Beans without "add up": cards aimed at you can never be passed on, whatever you're holding
+const kdNoPass = r => !!r.pend && r.game === 'color' && !r.opts.stack;
+// whoever's turn it is slides to the middle when the row of players is too long for the screen
+function kdSeatInView(){
+  const box = $('#kSeats'), el = $('#kSeats .on');
+  if (el && box.scrollWidth > box.clientWidth) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' });
 }
 const kdHidden = () => V.r.room && !V.me.turn && !UI.kPeek;
 function kdHand(){
-  const r = V.r, me = V.me, box = $('#kHand'); if (!box) return;
-  const n = me.hand.length, wide = innerWidth >= 620, W = box.clientWidth || 330, many = n > (wide ? 20 : 16), cw = wide ? (many ? 82 : 96) : many ? 62 : 76, minStep = wide ? (many ? 28 : 34) : many ? 22 : 29;
+  const r = V.r, me = V.me, box = $('#kHand'); if (!box || $('#kShuf')) return;          // no peeking while they're being shuffled
+  const n = me.hand.length, wide = innerWidth >= 620, W = box.clientWidth || 330, many = n > (wide ? 20 : 16), flat = wide && innerHeight < 700, cw = wide ? (many ? 82 : 96) - (flat ? 14 : 0) : many ? 62 : 76, minStep = wide ? (many ? 28 : 34) : many ? 22 : 29;
   const perRow = Math.max(4, Math.floor((W - 8 - cw) / minStep) + 1), rows = Math.max(1, Math.ceil(n / perRow)), each = Math.ceil(n / rows), hid = kdHidden();
-  const step = Math.min(cw + 6, each > 1 ? (W - 8 - cw) / (each - 1) : cw), fits = new Set(me.hand.filter(c => c.ok).map(c => kdParse(c.id).r));
+  const step = Math.min(cw + 6, each > 1 ? (W - 8 - cw) / (each - 1) : cw);
   let h = '';
   for (let k = 0; k < rows; k++) {
-    const part = me.hand.slice(k * each, (k + 1) * each), mid = (part.length - 1) / 2, bend = rows === 1 && n > 2 ? Math.min(2.4, 14 / n) : 0;
+    const part = me.hand.slice(k * each, (k + 1) * each), mid = (part.length - 1) / 2, bend = rows === 1 && n > 2 ? Math.min(2.4, 14 / n) : 0, drop = Math.min(15, mid * mid * bend * .55);          // a big hand fans out flatter, or its ends slide under the buttons
     h += `<div class="krow" style="--up:${Math.round(cw * -.62)}px">${part.map((c, i) => {
-      const isNew = !UI.kSeen.has(c.id), sel = UI.kSel.indexOf(c.id), can = c.ok || (r.opts.multi && !me.drawn && fits.has(kdParse(c.id).r) && !kdParse(c.id).w), cut = r.cutter && kdParse(c.id).r === '7' && c.id[0] === r.cutter[0];
-      return `<button class="kcb${me.turn && !can ? ' no' : ''}${sel >= 0 ? ' sel' : ''}${isNew ? ' new' : ''}" data-id="${esc(c.id)}" style="width:${cw}px;margin-left:${i ? (step - cw).toFixed(1) : 0}px;--rot:${((i - mid) * bend).toFixed(2)}deg;--y:${(Math.abs(i - mid) ** 2 * bend * .55).toFixed(1)}px${isNew ? `;animation-delay:${Math.round((k * each + i) * Math.min(70, 900 / n))}ms` : ''}">${hid ? kdBack(r.game) : kdCard(c.id, '', cut)}${sel >= 0 && UI.kSel.length > 1 ? `<span class="kord">${sel + 1}</span>` : ''}</button>`;
+      const isNew = !UI.kSeen.has(c.id), sel = UI.kSel.indexOf(c.id);
+      return `<button class="kcb${sel >= 0 ? ' sel' : ''}${isNew ? ' new' : ''}" data-id="${esc(c.id)}" style="width:${cw}px;margin-left:${i ? (step - cw).toFixed(1) : 0}px;--rot:${((i - mid) * bend).toFixed(2)}deg;--y:${(mid ? ((i - mid) / mid) ** 2 * drop : 0).toFixed(1)}px${isNew ? `;animation-delay:${Math.round((k * each + i) * Math.min(70, 900 / n))}ms` : ''}">${hid ? kdBack(r.game) : kdCard(c.id)}${sel >= 0 && UI.kSel.length > 1 ? `<span class="kord">${sel + 1}</span>` : ''}</button>`;
     }).join('')}</div>`;
   }
-  if (kdSet('#kHand', h)) $$('#kHand .kcb').forEach(b => b.onclick = () => kdTap(b.dataset.id, b));
+  if (kdSet('#kHand', h)) $$('#kHand .kcb').forEach(b => b.onclick = () => kdTap(b.dataset.id));
   me.hand.forEach(c => UI.kSeen.add(c.id));
   if (kdSet('#kHead', `<b>🖐️ Your cards (${n})</b>${r.room && !me.turn ? `<button class="btn sm white" id="kPeek">${UI.kPeek ? '🙈 Hide' : '👀 Peek'}</button>` : ''}`) && $('#kPeek')) $('#kPeek').onclick = () => { UI.kPeek = !UI.kPeek; sfx('flip'); kdHand(); };
   kdActs();
 }
 function kdActs(){
-  const r = V.r, me = V.me, sel = UI.kSel, any = me.hand.some(c => c.ok), n = me.hand.length; let h = '';
-  if (me.turn && me.drawn) h = '<button class="btn grow pink" id="kPlay">✅ Play it</button><button class="btn grow white" id="kKeep">🖐️ Keep it</button>';
+  const r = V.r, me = V.me, sel = UI.kSel, n = me.hand.length; let h = '';
+  if (me.turn && me.drawn) h = '<button class="btn grow pink" id="kPlay">🃏 Play it</button><button class="btn grow white" id="kKeep">🖐️ Keep it</button>';
   else if (me.turn) {
-    const text = sel.length > 1 ? `Play ${sel.length} cards` : sel.length ? `Play ${esc(kdSay(sel[0]))}` : any ? 'Tap a card' : 'Nothing fits';
-    h = `<button class="btn grow pink" id="kPlay" ${sel.length ? '' : 'disabled'}>${text}</button><button class="btn grow ${any ? 'white' : 'blue kpulse'}" id="kPick">${r.pend ? `😱 Pick ${r.pend.n}` : '🃏 Pick 1'}</button>`;
+    const text = sel.length > 1 ? `Play ${sel.length} cards` : sel.length ? `Play ${esc(kdSay(sel[0]))}` : 'Tap a card';
+    h = `${kdNoPass(r) ? '' : `<button class="btn grow pink" id="kPlay" ${sel.length ? '' : 'disabled'}>${text}</button>`}<button class="btn grow white" id="kPick">${r.pend ? `😱 Pick ${r.pend.n}` : '🃏 Pick 1'}</button>`;
     if (r.doubt) h += '<button class="btn full purple" id="kDoubt">🤨 Doubt it! (wrong = you pick 6)</button>';
   }
   if (r.game === 'color') {
@@ -562,21 +585,21 @@ function kdActs(){
   on('#kLast', () => send({ t: 'klast' })); on('#kCatch', () => send({ t: 'kcatch' }));
 }
 function kdPickUp(){ UI.kSel = []; if (send({ t: 'kpick', q: V.r.seq })) sfx('pop'); }
-function kdTap(id, el){
+function kdTap(id){
   const r = V.r, me = V.me; if (kdHidden()) { UI.kPeek = true; sfx('flip'); kdHand(); return; }
+  if (r.seven) { toast('The face-up card is a 7, so nobody plays this time'); return; }
   if (!me.turn) { toast(`Hold on, it’s ${P(r.turn).name}’s turn`); return; }
   const c = me.hand.find(x => x.id === id), k = kdParse(id); if (!c) return;
   const at = UI.kSel.indexOf(id), same = UI.kSel.length && kdParse(UI.kSel[0]).r === k.r && !k.w;
   if (at >= 0) { if (!r.opts.multi) return kdPlay(); UI.kSel.splice(at, 1); sfx('click'); kdHand(); return; }       // tapping it again plays it
-  const group = r.opts.multi && !me.drawn && !k.w && me.hand.some(x => x.ok && kdParse(x.id).r === k.r);
-  if (!c.ok && !group) { sfx('buzz'); if (el) { el.classList.remove('shakeX'); void el.offsetWidth; el.classList.add('shakeX'); } toast(me.drawn ? 'Play the card you just picked, or keep it' : r.need); return; }
+  if (me.drawn && id !== me.drawn) { sfx('buzz'); toast('Play the card you just picked, or keep it'); return; }
+  if (kdNoPass(r)) { sfx('buzz'); toast('You can’t pass these on in this lobby. Pick the cards'); return; }
   if (r.opts.multi && same) UI.kSel.push(id); else UI.kSel = [id];
   sfx('click'); vib(15); kdHand();
 }
 async function kdPlay(){
   const r = V.r, me = V.me, seq = r.seq, ids = me.drawn ? [me.drawn] : UI.kSel.slice(); if (!me.turn || !ids.length) return;
   const x = kdParse(ids[0]), ends = ids.length === me.hand.length, still = () => V && V.r && V.phase === 'kplay' && V.r.seq === seq;
-  if (!me.hand.some(c => ids.includes(c.id) && c.ok)) { toast(`One of them has to fit: ${r.need}`); sfx('buzz'); return; }
   let suit;
   if (!ends && (x.w || (r.game === 'cut' && x.r === 'A' && !r.pend))) { suit = await kdChoose(seq); if (!suit) return; }
   if (!ends && r.canCut && ids.some(id => kdParse(id).r === '7' && id[0] === r.cutter[0])) {
@@ -627,16 +650,16 @@ function kdDrama(T){
 /* ---------- results ---------- */
 function drawKRes(){
   const r = V.r, rv = r.rv, won = rv.win.includes(ME.pid), names = rv.win.map(id => id === ME.pid ? 'You' : esc(P(id).name)), gone = hostNow() - rv.at; kdDefs(); scrollTo(0, 0);
-  const one = rv.win.length === 1 && !won, pts = r.opts.count === 'points' && rv.how !== 'out';
+  const one = rv.win.length === 1 && !won, pts = rv.how === 'seven' || (r.opts.count === 'points' && rv.how !== 'out');
   // everything appears in order: the card, then everyone's hands from worst to best, then the winner
   const rows = rv.how === 'out' ? rv.rows.filter(x => !rv.win.includes(x.pid)) : rv.rows, T0 = rv.how === 'out' ? 1100 : 1500, STEP = rv.how === 'out' ? 0 : 750;
   const at = (ms, cls) => ` class="kshow ${cls || ''}" style="animation-delay:${Math.round(ms - gone)}ms"`, tRow = i => T0 + (rows.length - 1 - i) * STEP, tEnd = rv.how === 'out' ? 700 : T0 + rows.length * STEP + 300;
   const list = rows.map((x, i) => `<div${at(rv.how === 'out' ? 1500 : tRow(i), 'krow2' + (rv.win.includes(x.pid) ? ' win' : ''))}>${beanSVG(P(x.pid).av)}<div class="grow"><b>${esc(P(x.pid).name)}${x.pid === ME.pid ? ' (you)' : ''}</b><div class="kminis">${x.cs.map(c => kdCard(c)).join('')}</div></div><div class="kcount"><b>${pts ? x.p : x.n}</b><small>${pts ? `pts · ${x.n} card${x.n === 1 ? '' : 's'}` : `card${x.n === 1 ? '' : 's'} · ${x.p} pts`}</small></div></div>`).join('');
-  const head = rv.how === 'out' ? `${names[0]} finished ${rv.cs.length > 1 ? 'with these' : 'with this'}` : rv.how === 'cut' ? `✂️ ${rv.by === ME.pid ? 'You' : esc(P(rv.by).name)} cut the game!` : '🤷 No cards left to pick, so everyone counts';
+  const head = rv.how === 'out' ? `${names[0]} finished ${rv.cs.length > 1 ? 'with these' : 'with this'}` : rv.how === 'cut' ? `✂️ ${rv.by === ME.pid ? 'You' : esc(P(rv.by).name)} cut the game!` : rv.how === 'seven' ? '✂️ The face-up card is a 7! Everyone counts' : '🤷 No cards left to pick, so everyone counts';
   let h = `${kdBanner()}<div class="card ktable kbig ${r.game}"><h2>${head}</h2>
-    ${rv.cs.length ? `<div class="kfaces">${rv.cs.map((c, i) => `<div class="kflip" style="animation-delay:${i * 180 - gone}ms">${kdCard(c, '', rv.how === 'cut' && c === r.cutter[0] + '7')}</div>`).join('')}</div>` : ''}
+    ${rv.cs.length ? `<div class="kfaces">${rv.cs.map((c, i) => `<div class="kflip" style="animation-delay:${i * 180 - gone}ms">${kdCard(c, '', rv.how === 'seven' || rv.how === 'cut' && c === r.cutter[0] + '7')}</div>`).join('')}</div>` : ''}
     ${rv.how === 'out' ? '' : `<div class="kcountlist">${list}</div>`}<div${at(tEnd, 'kwin')}><div class="kwho">${rv.win.map(id => beanSVG(P(id).av, { cls: 'bob' })).join('')}</div><div class="verdict win">🏆 ${names.join(' & ')} ${one ? 'wins' : 'win'}!<small>${rv.how === 'out' ? 'First to finish' : pts ? 'Lowest points' : 'Fewest cards'} · +${rv.deltas[rv.win[0]] || 0} points</small></div></div></div>
-    ${rv.how === 'out' ? `<div class="card"><h3>🖐️ What everyone was left with</h3><div class="kcountlist">${list}</div></div>` : ''}`;
+    ${rv.how === 'out' ? `<div class="card"><h3>🖐️ What everyone was left with</h3>${rv.got ? `<p class="small" id="kGot">😱 ${rv.got.pid === ME.pid ? 'You' : esc(P(rv.got.pid).name)} still had to pick ${rv.got.n} from that last card, and they count.</p>` : ''}<div class="kcountlist">${list}</div></div>` : ''}`;
   if (rv.dare) h += `<div${at(tEnd + 700, 'card dare center')}><div class="lbl">🎲 Dare time for</div><h2>${esc(P(rv.dare.pid).name)}${rv.dare.pid === ME.pid ? ' (YOU 😬)' : ''}</h2><p class="dtext">${esc(rv.dare.text)}</p></div>`;
   h += `<div class="card"><h3>🏆 Scores</h3>${scoreHTML(rv.deltas)}</div>`;
   if (V.isHost) h += `<button class="btn big pink" id="nextBtn">🃏 Deal again</button>
@@ -668,14 +691,15 @@ function kdOnView(prev, v){
   if (moved && UI.kAsk && UI.kAsk !== r.seq) { UI.kAsk = 0; if (UI.kChoose) UI.kChoose(null); else closeModal(); }       // the turn ran out while choosing
   if (v.me.hand) UI.kSel = v.me.turn ? UI.kSel.filter(id => v.me.hand.some(c => c.id === id)) : [];
   if (v.phase !== 'kplay' || !moved) return;
-  if (deal && hostNow() < r.start) { for (let i = 0; i < 9; i++) setTimeout(() => sfx('flip'), i * 90); }
+  const lag = Math.max(0, r.deal - hostNow()) || 0;
+  if (deal && hostNow() < r.start) { if (lag) kdShufSound(r, lag); for (let i = 0; i < 9; i++) setTimeout(() => { if (V && V.r && V.r.start === r.start) sfx('flip'); }, lag + i * 90); }
   else if (r.last) sfx(r.last.act === 'put' ? 'flip' : 'pop');
   const mine = v.me.turn && (deal || !prev.me.turn || prev.r.seq !== r.seq);
-  if (mine) { UI.kPeek = false; setTimeout(() => sfx('ding'), deal ? 900 : 200); vib(r.pend ? [120, 60, 120] : 70); }
+  if (mine) { UI.kPeek = false; setTimeout(() => { sfx('ding'); vib(r.pend ? [120, 60, 120] : 70); }, deal ? lag + 900 : 200); }
 }
 function kdTicker(now){
   if (!inRoom() || !V || V.mode !== 'cards' || V.phase !== 'kplay' || !V.r || !V.me.turn) return;
   const left = Math.ceil((V.r.ends - now) / 1000), key = V.r.seq + ':' + left;
   if (left > 0 && left <= 5 && key !== UI.kTick) { UI.kTick = key; sfx('tick'); vib(40); }
 }
-if (typeof addEventListener === 'function') addEventListener('resize', () => { if (typeof V !== 'undefined' && V && V.mode === 'cards' && V.phase === 'kplay' && V.me.hand && $('#kHand')) kdHand(); });
+if (typeof addEventListener === 'function') addEventListener('resize', () => { if (typeof V === 'undefined' || !V || V.mode !== 'cards' || V.phase !== 'kplay' || !$('#kSeats')) return; if (V.me.hand) kdHand(); kdSeatInView(); });

@@ -24,7 +24,7 @@ const HASHES = {
 };
 const REACTS = { family: ['😂','🤨','🧢','🚨','🤡','😱','👀','🔥'], mature: ['😂','🤨','🧢','🚨','😏','🥵','👀','🍑'], heads: ['😂','🤯','🧠','🤔','👏','🔥','😱','👀'], words: ['😂','🤯','🔤','🤔','👏','🔥','😱','🥪'] };
 REACTS.charades = ['😂','👏','🎭','🤔','🤯','🔥','😱','👀'];
-REACTS.cards = ['😂','😱','😤','🙏','🤡','🔥','😎','👀'];
+REACTS.cards = ['😂','😭','😱','😤','🙏','🤡','🔥','😎','👀'];
 REACTS.hungry = ['😂','😱','😋','🤔','🤡','🔥','😎','👀'];
 const LVL = {
   family: [['Easy Peasy','🫘'],['Getting Sus','👀'],['Spicy','🌶️'],['Sneaky','🐍'],['Diabolical','😈']],
@@ -1554,7 +1554,8 @@ function renderDock(){
   if (!V.me.spec && !NO_PERKS.includes(V.mode) && !document.body.classList.contains('showmode')) h += `<button class="btn sm white" id="dBag">🎒 ${bag().length}</button>`;
   if ((ph === 'vote' || ph === 'reveal' || ph === 'hres' || ph === 'wres' || ph === 'cres' || ph === 'kplay' || ph === 'kfin' || ph === 'kres' || ph === 'gplay' || ph === 'gres' || ((ph === 'discuss' || ph === 'hplay' || (ph === 'cplay' && !V.me.act)) && !(V.r && V.r.room))) && !V.me.spec) h += REACTS[V.mode].map(e => `<button class="rx" data-e="${e}">${e}</button>`).join('');
   if (!h) { d.innerHTML = ''; return; }
-  d.innerHTML = `<div class="in">${h}</div>`;
+  const many = h.split('class="rx"').length > 9;          // nine emojis have to shrink a little to fit on a phone
+  d.innerHTML = `<div class="in${many ? ' many' : ''}${many && V.isHost ? ' crown' : ''}">${h}</div>`;
   if ($('#dBag')) $('#dBag').onclick = () => bagSheet();
   if ($('#dAdmin')) $('#dAdmin').onclick = () => adminSheet();
   $$('#dock .rx').forEach(b => b.onclick = () => { send({ t: 'react', e: b.dataset.e }); });

@@ -263,6 +263,8 @@ body.showmode #top{display:none}
 #dock .in{pointer-events:auto;display:flex;gap:4px;align-items:center;background:var(--card);border:3px solid var(--line);border-radius:999px;padding:6px 8px;box-shadow:0 5px 0 var(--shadow);max-width:100%;overflow-x:auto;scrollbar-width:none}
 #dock .rx{font-size:25px;background:none;border:none;cursor:pointer;padding:2px 3px;transition:transform .1s;line-height:1}
 #dock .rx:active{transform:scale(1.5)}
+#dock .many{--off:71px}#dock .many.crown{--off:123px}
+@media(max-width:520px){#dock .many{gap:1px}#dock .many .rx{font-size:clamp(15px,calc((100vw - var(--off))/12.4),25px);padding:6px 1px}}
 #dock .btn{flex:none}
 
 /* overlays */
@@ -621,11 +623,15 @@ body.cards .card.ktable.color{background:radial-gradient(ellipse 80% 70% at 50% 
 .kpile .kc{position:absolute;inset:0;transform:rotate(var(--r));filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
 .kpile .drop{animation:kdrop .38s cubic-bezier(.3,1.3,.5,1)}
 .kpile .drop.up{--from:190px}.kpile .drop.down{--from:-150px}
+.kwrong{position:absolute;inset:0;z-index:2;pointer-events:none;animation:kwrong 1.9s ease both}
+.kwrong.up{--from:190px}.kwrong.down{--from:-150px}
+.kwrong b{position:absolute;inset:0;display:grid;place-items:center;font-size:52px}
+@keyframes kwrong{0%{transform:translateY(var(--from)) scale(1.2);opacity:0}16%{transform:none;opacity:1}26%,42%{transform:translateX(-7px)}34%,50%{transform:translateX(7px)}58%,72%{transform:none;opacity:1}100%{transform:translateY(var(--from)) scale(.8);opacity:0}}
 @keyframes kdrop{from{transform:translateY(var(--from)) rotate(calc(var(--r) + 50deg)) scale(1.25);opacity:.4}}
 .kempty{display:grid;place-items:center;width:100%;aspect-ratio:100/140;border:3px dashed rgba(255,255,255,.55);border-radius:12px;font-size:14px;line-height:1.2;text-align:center;color:#fff}
 .kside{justify-self:start;width:78px;text-align:center}
 .kside small{display:block;font-size:12px;line-height:1.15;margin-top:3px}
-.kcutinfo .kc{width:46px;margin:0 auto;transform:rotate(5deg)}
+.kcutinfo b{display:block;font-size:30px;line-height:1.1}
 .kpend{font-family:'Lilita One',sans-serif;font-size:42px;color:#ffd23f;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);animation:pulse .6s infinite}
 .kask{background:#fff;color:#2b1d3a;border:3px solid var(--ink);border-radius:18px;padding:7px 4px 6px;box-shadow:0 4px 0 var(--ink);animation:popIn .3s cubic-bezier(.2,1.6,.4,1)}
 .ks{width:38px;height:38px;display:block;margin:0 auto}
@@ -636,6 +642,20 @@ body.cards .card.ktable.color{background:radial-gradient(ellipse 80% 70% at 50% 
 .kstat .timer{font-size:21px;margin:0;white-space:nowrap}
 .ktable:not(.color) .kstat:not(.mine) .timer.hurry,.ktable.color .kstat:not(.mine) .timer.hurry{color:#ffb3b3}
 .kneed{margin:7px 6px 0;font-size:13.5px;text-align:center;min-height:19px}
+/* shuffling */
+body.cards .card.ktable{position:relative}
+.kshuf{position:absolute;inset:9px;z-index:6;border-radius:15px;background:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:hidden}
+.kshd{position:relative;width:96px;height:135px;margin-top:22px}
+.kshd i,.kturnup{position:absolute;inset:0;display:block;filter:drop-shadow(0 2px 1px rgba(0,0,0,.3))}
+.kshd i{animation:kriffle 1.15s ease-in-out calc(var(--i)*26ms + var(--off)) 2 both}
+@keyframes kriffle{0%,90%,100%{transform:translateY(calc(var(--i)*-1.5px))}28%,42%{transform:translate(calc(var(--d)*68px),calc(var(--i)*-1.5px)) rotate(calc(var(--d)*9deg))}70%{transform:translate(calc(var(--d)*24px),calc(-26px - var(--i)*1.5px)) rotate(calc(var(--d)*-6deg))}}
+.kturnup{animation:kturnup .5s cubic-bezier(.3,1.5,.5,1) calc(var(--at) + var(--off)) both}
+@keyframes kturnup{from{transform:translateY(-17px) scaleX(0);opacity:0}1%{opacity:1}to{transform:translateY(-17px) rotate(5deg) scale(1.14)}}
+.kshp{position:relative;width:100%;height:32px;text-align:center;font-family:'Lilita One',sans-serif;font-size:24px;line-height:32px}
+.kshp b{position:absolute;inset:0;font-weight:400}
+.kgone{animation:kgone .01s linear calc(var(--at) + var(--off)) both}
+@keyframes kgone{to{opacity:0}}
+.kcome{animation:kshow .4s cubic-bezier(.2,1.5,.4,1) calc(var(--at) + var(--off)) both}
 /* my hand: always in reach at the bottom of the screen */
 .khandbox{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));z-index:12;margin:0 -14px;padding:8px 10px 12px;background:linear-gradient(180deg,rgba(8,46,34,0),rgba(8,46,34,.93) 26px)}
 .khead{display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:15px;padding:0 6px;min-height:22px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -643,12 +663,10 @@ body.cards .card.ktable.color{background:radial-gradient(ellipse 80% 70% at 50% 
 .krow{display:flex;justify-content:center}
 .krow+.krow{margin-top:var(--up)}
 .kcb{position:relative;flex:none;padding:0;border:none;background:none;cursor:pointer;transform:translateY(var(--y)) rotate(var(--rot));transition:transform .15s,filter .15s;filter:drop-shadow(-2px 2px 1px rgba(0,0,0,.28));touch-action:manipulation}
-.kcb.no{filter:brightness(.62) saturate(.75)}
 .kcb.sel{transform:translateY(-16px) scale(1.05);z-index:3;filter:drop-shadow(0 0 0 #ffd23f) drop-shadow(0 0 7px #ffd23f)}
 .kcb.new{animation:kin .4s cubic-bezier(.2,1.3,.4,1) backwards}
 @keyframes kin{from{transform:translate(-60px,-230px) rotate(-60deg) scale(.6);opacity:0}}
-.kcb.shakeX{animation:shake .4s}
-@media(hover:hover){.kcb:not(.no):not(.sel):hover{transform:translateY(calc(var(--y) - 9px)) rotate(var(--rot));z-index:2}}
+@media(hover:hover){.kcb:not(.sel):hover{transform:translateY(calc(var(--y) - 9px)) rotate(var(--rot));z-index:2}}
 .kord{position:absolute;top:-13px;left:25px;width:25px;height:25px;border-radius:50%;background:#ffd23f;border:2.5px solid var(--ink);color:#2b1d3a;font:400 15px/20px 'Lilita One',sans-serif}
 .kacts{gap:8px;padding:0 4px}
 .kacts .btn{padding:11px 10px;font-size:18px;white-space:nowrap}
@@ -695,11 +713,15 @@ body.cards .card.ktable.kbig{text-align:center;padding:22px 16px 24px;overflow:h
 .kcount{text-align:center;flex:none}
 .kcount b{display:block;font:400 26px/1 'Lilita One',sans-serif}
 .kcount small{font-size:11.5px;color:var(--muted)}
-@media(min-width:620px){.kseat{width:86px}.kseat .bean{width:46px;height:56px}.kmid{min-height:170px}.kdeck{width:92px}.kcutter{width:84px;left:-38px;top:20px}.kpile{width:116px;height:163px}.kcutinfo .kc{width:58px}.kturn{font-size:24px}.kstat .timer{font-size:26px}.kneed{font-size:15px}.kacts .btn{font-size:20px}}
+@media(min-width:620px){.kseat{width:86px}.kseat .bean{width:46px;height:56px}.kmid{min-height:170px}.kdeck{width:92px}.kcutter{width:84px;left:-38px;top:20px}.kpile{width:116px;height:163px}.kcutinfo b{font-size:38px}.kturn{font-size:24px}.kstat .timer{font-size:26px}.kneed{font-size:15px}.kacts .btn{font-size:20px}}
 @media(min-width:620px){.khandbox{margin:0;border-radius:24px}}
+/* laptops and windows that aren't tall: who's playing on the left, the cards on the right, so the hand never covers the played card */
+@media(min-width:620px) and (max-height:879px){body.cards .card.ktable:not(.kbig){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"seats mid" "stat mid" "need mid";align-content:center;column-gap:14px;margin-top:6px;padding:13px 16px 11px 14px}.kseats{grid-area:seats}.kmid{grid-area:mid;margin:0 0 0 34px;gap:16px;min-height:0}.kstat{grid-area:stat;margin-top:6px;padding:5px 14px}.kneed{text-wrap:balance;grid-area:need;margin-top:5px;font-size:13.5px}.kban{display:none}.kseat{width:76px}.kseat .bean{width:36px;height:44px}.kback{height:14px;margin-top:0}.kturn{font-size:20px}.kstat .timer{font-size:22px}.kpile{width:146px;height:204px}.kdeck{width:96px}.kcutter{width:84px;left:-34px;top:24px}body.cards .card.ktable.shuf{min-height:340px}.khandbox{padding:4px 10px 10px}.khead{min-height:20px}.khand{padding:14px 0 14px}.kacts .btn{padding:8px 10px;font-size:18px}}
+@media(min-width:620px) and (max-height:699px){.kpile{width:130px;height:182px}.kdeck{width:88px}.kcutter{width:76px;left:-32px;top:22px}}
+@media(min-width:620px) and (max-height:620px){.kpile{width:118px;height:165px}}
 /* short phones: a tighter table, so the hand never covers it */
 @media(max-height:740px) and (max-width:619px){.kban{display:none}body.cards .card.ktable:not(.kbig){margin-top:6px;padding:12px 10px 10px}.kback{display:none}.kseat{padding-bottom:2px}.kmid{min-height:112px;margin-top:4px}.kdeck{width:64px;padding-bottom:15px}.kcutter{width:54px;left:-22px;top:22px}.kpile{width:78px;height:110px}.kstat{margin-top:4px;padding:5px 12px}.kturn{font-size:18px}.kneed{font-size:12.5px;margin-top:4px}.khead b{display:none}.khead{min-height:0;justify-content:flex-end}.khand{padding-top:14px}.kacts .btn{padding:9px 10px}}
-@media(prefers-reduced-motion:reduce){.kcb.new,.kpile .drop,.ktense,.kflip,.kshow{animation-duration:.01s}}
+@media(prefers-reduced-motion:reduce){.kshd i,.kturnup,.kcb.new,.kpile .drop,.kwrong,.ktense,.kflip,.kshow{animation-duration:.01s}}
 /* ---------- Hungry Beans ---------- */
 body.hungry{--accent:#ef4030;--accent2:#ffc93c;--muted:#56657a;background:radial-gradient(ellipse 90% 60% at 50% 18%,rgba(255,255,255,.2),transparent 70%),radial-gradient(rgba(255,255,255,.09) 2.5px,transparent 3.2px) 0 0/26px 26px,linear-gradient(180deg,#1f7fc9,#0f4f8c);background-color:#1467ad;background-attachment:fixed}
 body.hungry .card{--tint:#fff8e6}
@@ -826,11 +848,11 @@ body.hungry .card.gtable{margin:10px 0;padding:10px 12px 10px;background:linear-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="questions.js?v=15"></script>
 <script src="characters.js?v=25"></script>
-<script src="game.js?v=25"></script>
+<script src="game.js?v=26"></script>
 <script src="heads.js?v=22"></script>
 <script src="words.js?v=2"></script>
 <script src="charades.js?v=1"></script>
-<script src="cards.js?v=1"></script>
+<script src="cards.js?v=2"></script>
 <script src="hungry.js?v=1"></script>
 </body>
 </html>

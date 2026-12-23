@@ -68,18 +68,22 @@ For 2 to 16 players, unlocked by its own admin password. The lobby has two card 
 
 **✂️ Cutter** (normal playing cards, 54 with the two jokers): get rid of all your cards first.
 - Two players get 9 cards each. With "Auto", up to 4 players use 1 deck, 5 to 9 use 2, and bigger tables use 3. The first player can start with any card.
-- Play a card with the same suit or the same number or letter as the card on top. If you can't or don't want to, pick one card and your turn ends. Clubs are called Flowers.
+- Play a card with the same suit or the same number or letter as the card on top. If you can't or don't want to, pick one card; you can play that card right away or keep it. If a 2, 3 or Joker made you pick, your turn ends. Clubs are called Flowers.
+- **No hints, in both games:** phones never show which cards fit (they aren't even told). Play a wrong card and you take it back, pick one more and lose your turn. If cards were aimed at you, you pick those too.
 - **8** skips the next player. **J** turns the game around. With two players, both mean you go again.
 - **A** goes on anything and asks for a suit. The next player can change it with their own A.
 - **2** makes the next player pick 2 and lose their turn. They can pass it on with any 2, the 3 of the same suit, or the Joker of the same color.
 - **3** makes them pick 3. They can pass it on with any 3 or the Joker of the same color, or play the 2 of the same suit and pick only 1 (their turn still ends).
 - **Jokers** make the next player pick 5. The black one goes on spades and flowers, the red one on hearts and diamonds. Only another Joker or the A Master stops it.
 - **The A Master (ace of spades)** blocks any 2, 3 or Joker aimed at you, and then the next player can play anything. With nothing to block, it works like any other A.
-- **The cutter card** lies face up under the deck. The 7 of its suit cuts the game: everyone's cards are counted and the fewest cards wins (a tie goes to the lower points). Nobody can cut until everyone has had two turns; before that it's a normal 7. The cutter card is never a 7 or a Joker.
+- **The cutter card** lies face up under the deck. The 7 of its suit cuts the game: everyone's cards are counted and the fewest cards wins (a tie goes to the lower points). Nobody can cut until everyone has had two turns; before that it's a normal 7. The cutter card is never a Joker. The game never points out which 7 cuts.
+- **If the cutter card is a 7 itself,** nobody plays: the cards are dealt, counted right away, and the lowest points win 100.
+- **Points when counting:** 4 to 10 as they are, J 11, Q 12, K 13, A 15, 2 is 20, 3 is 30, Joker 50, A Master 60.
+- Every deal starts with the deck being shuffled on screen, and then the cutter card turns up.
 - The last card goes down face down. After about 5 seconds of drum roll it turns over, and that player wins.
 - Score: 100 for the winner, plus 5 for every card the others are left with (250 at most).
 
-**🌈 Color Beans** (Uno-style, 108 cards, original art and names): match the color, number or symbol. Skip, Reverse, +2, Wild and Wild +4. A picked card that fits can be played right away. A Wild +4 can be doubted: whoever is wrong picks (4 for a bluff, 6 for a wrong doubt). Say **Last bean!** when you're down to one card, or someone can catch you before the next player moves and you pick 2. The winner scores what everyone else is left with.
+**🌈 Color Beans** (Uno-style, 108 cards, original art and names): match the color, number or symbol. Skip, Reverse, +2, Wild and Wild +4. A picked card can be played right away or kept. A Wild +4 can be doubted: whoever is wrong picks (4 for a bluff, 6 for a wrong doubt). Say **Last bean!** when you're down to one card, or someone can catch you before the next player moves and you pick 2. The winner scores what everyone else is left with. If the last card is a +2 or a Wild +4, the next player still picks those cards first and they count, as in Uno's own rules.
 
 **Host settings:** which game, online (default) or same room, time per turn (15 to 60 s), cards each, decks, dares, who wins a cut (fewest cards or lowest points), and two versions of the rules that work in both games:
 - **They add up:** when cards to pick are passed on, the numbers add (a 2 on a 2 is 4 cards). A 2 on a pile of 3s takes 2 off.
