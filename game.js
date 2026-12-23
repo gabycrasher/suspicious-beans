@@ -20,19 +20,21 @@ const HASHES = {
   '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4': 'words',
   'c93f70841468dd421cc14d2efb608bcf03c26c63de6006788144b7e28af5722d': 'charades',
   '2fc6a49e2cd4b01575cf062e7dd82beea8e156411c7d555d09b9c7bf3fccbbc3': 'cards',
-  '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8': 'hungry'
+  '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8': 'hungry',
+  '71bcd619e003d57cbcfd6ea13a85e3f6180335c7be70d39acd71822ef792567a': 'party'
 };
 const REACTS = { family: ['😂','🤨','🧢','🚨','🤡','😱','👀','🔥'], mature: ['😂','🤨','🧢','🚨','😏','🥵','👀','🍑'], heads: ['😂','🤯','🧠','🤔','👏','🔥','😱','👀'], words: ['😂','🤯','🔤','🤔','👏','🔥','😱','🥪'] };
 REACTS.charades = ['😂','👏','🎭','🤔','🤯','🔥','😱','👀'];
 REACTS.cards = ['😂','😭','😱','😤','🙏','🤡','🔥','😎','👀'];
 REACTS.hungry = ['😂','😱','😋','🤔','🤡','🔥','😎','👀'];
+REACTS.party = ['😂','😱','🤥','😇','👏','🔥','👀','🎄'];
 const LVL = {
   family: [['Easy Peasy','🫘'],['Getting Sus','👀'],['Spicy','🌶️'],['Sneaky','🐍'],['Diabolical','😈']],
   mature: [['Warm Up','😏'],['Flirty','💋'],['Steamy','🔥'],['Filthy','🥵'],['Unhinged','😈']],
   heads: [['Super Famous','⭐'],['Famous Faces','🌟'],['True Fans','🎮'],['Deep Cuts','🧩'],['Big Brain','🧠']],
   words: [['Snack Size','🥪'],['Getting Longer','📏'],['Wordsmith','✍️'],['Big Words','📚'],['Walking Dictionary','🧠']],
   charades: [['Warm-up','🎭'],['Opening Night','🎟️'],['Drama Club','🎬'],['Showstopper','🌟'],['Living Legend','🏆']],
-  cards: Array(5).fill(['Card table','🃏']), hungry: Array(5).fill(['Dinner time','🍽️'])   // no levels in these games
+  cards: Array(5).fill(['Card table','🃏']), hungry: Array(5).fill(['Dinner time','🍽️']), party: Array(5).fill(['Party time','🎉'])   // no levels in these games
 };
 const TWISTS = {
   lightning: '⚡ TWIST: Lightning round — half the discussion time!',
@@ -40,8 +42,8 @@ const TWISTS = {
   agents: '👯 TWIST: Double Agents — one extra imposter!'
 };
 const TWIST_SHORT = { lightning: '⚡ Lightning round', double: '💰 Double points', agents: '👯 Double Agents' };
-const THEME_COL = { family: '#ff5fa2', mature: '#2e0a26', heads: '#070b2e', words: '#e8743b', charades: '#8f1424', cards: '#0b4a35', hungry: '#1467ad' };
-const NO_PERKS = ['words', 'charades', 'cards', 'hungry'];      // games without perks
+const THEME_COL = { family: '#ff5fa2', mature: '#2e0a26', heads: '#070b2e', words: '#e8743b', charades: '#8f1424', cards: '#0b4a35', hungry: '#1467ad', party: '#1b1447' };
+const NO_PERKS = ['words', 'charades', 'cards', 'hungry', 'party'];      // games without perks
 const TYPES = { t:['⏱','a time (e.g. "20 min")'], n:['🔢','a number'], m:['💰','an amount of money'], a:['🎂','an age'], s:['📊','a number from 1 to 10'], p:['👤','a person — type their name'], w:['💬','a word or two'], l:['📍','a place'] };
 
 const PERKS = {
@@ -311,6 +313,7 @@ function hostRelayMsg(cl, env){
 const H = { S: null, peer: null, conns: {}, seen: {}, tick: null, lastReact: {}, bq: false, lastPing: 0, tries: 0 };
 const isHostDev = () => !!H.S;
 function genCode(){ const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[ri(A.length)]; return s; }
+const maxBeans = S => S.mode === 'party' ? PY_CAP : 16;       // the party games are made for a crowd
 const nextLevel = S => Math.min(5, (S.settings.startLevel || 1) + Math.floor(S.done / (S.settings.every || 2)));
 const impCount = (n, set) => set.imps === 'auto' ? Math.max(1, Math.floor(n / 3)) : Math.max(1, Math.min(+set.imps, Math.floor((n - 1) / 2)));
 
@@ -371,7 +374,7 @@ function hostConn(c){
       const ghost = S.order.map(id => S.players[id]).find(q => !q.online && q.pid !== S.hostPid && q.name.toLowerCase() === nm.toLowerCase());
       if (ghost) migratePid(ghost.pid, pid);
       else {
-        if (!m.spec && S.order.filter(id => !H.S.players[id].spec).length >= 16) { try { c.send({ t: 'err', msg: 'This lobby is full (16 beans max).' }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 500); return; }
+        if (!m.spec && S.order.filter(id => !H.S.players[id].spec).length >= maxBeans(H.S)) { try { c.send({ t: 'err', msg: `This lobby is full (${maxBeans(H.S)} beans max).` }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 500); return; }
         addPlayer(pid, nm, m.av, !!m.spec);
         fxAll({ kind: 'toast', msg: `${m.spec ? '📺' : '🫘'} ${H.S.players[pid].name} joined!`, sound: 'join' });
       }
@@ -413,6 +416,7 @@ function removePlayer(pid, ban){
   else if (r && r.kind === 'charades') { if (r.players.includes(pid)) cgRemove(pid); }
   else if (r && r.kind === 'cards') { if (r.players.includes(pid)) kdRemove(pid); }
   else if (r && r.kind === 'hungry') { if (r.players.includes(pid)) gbRemove(pid, name); }
+  else if (r && r.kind === 'party') { if (r.players.includes(pid)) pyRemove(pid); }
   else if (r && r.players.includes(pid)) {
     r.players = r.players.filter(id => id !== pid);
     delete r.answers[pid]; delete r.votes[pid]; delete r.ready[pid]; if (r.seen) delete r.seen[pid];
@@ -432,7 +436,7 @@ function removePlayer(pid, ban){
 function checkProgress(){
   const S = H.S, r = S && S.r; if (!r) return;
   if (r.kind === 'heads') return hdProgress();
-  if (r.kind === 'words' || r.kind === 'charades' || r.kind === 'cards' || r.kind === 'hungry') return;
+  if (r.kind === 'words' || r.kind === 'charades' || r.kind === 'cards' || r.kind === 'hungry' || r.kind === 'party') return;
   const on =r.players.filter(id => S.players[id] && S.players[id].online);
   if (S.phase === 'answer' && r.players.every(id => id in r.answers)) toDiscuss();
   else if (S.phase === 'peek' && on.length && on.every(id => r.seen[id])) beginDiscuss();
@@ -468,12 +472,13 @@ function hostRecv(pid, d){
     case 'perk': usePerk(pid, d); return;
     /* admin only — only the host's own device can send these */
     case 'start': if (admin && S.phase === 'lobby') startRound(); break;
-    case 'next': if (admin && (S.phase === 'reveal' || S.phase === 'hres' || S.phase === 'wres' || S.phase === 'cres' || S.phase === 'kres' || S.phase === 'gres')) startRound(); break;
+    case 'next': if (admin && (S.phase === 'reveal' || S.phase === 'hres' || S.phase === 'wres' || S.phase === 'cres' || S.phase === 'kres' || S.phase === 'gres' || S.phase === 'pres')) startRound(); break;
     case 'tolobby': if (admin) { S.phase = 'lobby'; S.r = null; for (const id of S.order) S.players[id].waiting = false; } break;
-    case 'skip': if (admin) { if (r && r.kind === 'heads') hdSkip(); else if (r && r.kind === 'words') wsSkip(); else if (r && r.kind === 'charades') cgSkip(); else if (r && r.kind === 'cards') kdSkip(); else if (r && r.kind === 'hungry') gbSkip(); else if (S.phase === 'answer') toDiscuss(); else if (S.phase === 'peek') beginDiscuss(); else if (S.phase === 'discuss') toVote(); else if (S.phase === 'vote') toReveal(); } break;
+    case 'skip': if (admin) { if (r && r.kind === 'heads') hdSkip(); else if (r && r.kind === 'words') wsSkip(); else if (r && r.kind === 'charades') cgSkip(); else if (r && r.kind === 'cards') kdSkip(); else if (r && r.kind === 'hungry') gbSkip(); else if (r && r.kind === 'party') pySkip(); else if (S.phase === 'answer') toDiscuss(); else if (S.phase === 'peek') beginDiscuss(); else if (S.phase === 'discuss') toVote(); else if (S.phase === 'vote') toReveal(); } break;
     case 'kick': if (admin) removePlayer(String(d.pid), true); return;
     case 'settings': if (admin && S.phase === 'lobby') applySettings(d.s); break;
     case 'endlobby': if (admin) endLobby(); return;
+    case 'py': { const x = S.mode === 'party' && pyRecv(pid, d); if (x === 'me') { sendView(pid); return; } if (x) break; return; }   // 'me' = nobody else can see a difference
     default: if ((S.mode === 'heads' && hdRecv(pid, d)) || (S.mode === 'words' && wsRecv(pid, d)) || (S.mode === 'charades' && cgRecv(pid, d)) || (S.mode === 'cards' && kdRecv(pid, d)) || (S.mode === 'hungry' && gbRecv(pid, d))) break; return;
   }
   queueBroadcast();
@@ -489,6 +494,7 @@ function applySettings(s){
   if ([45,60,90,120].includes(+s.cgtime)) st.cgtime = +s.cgtime;
   if (S.mode === 'cards') kdSettings(st, s);
   if (S.mode === 'hungry') gbSettings(st, s);
+  if (S.mode === 'party') pySettings(st, s);
   if (s.wgame === 'sandwich' || s.wgame === 'chain') st.wgame = s.wgame;
   if (typeof s.hpics === 'boolean') st.hpics = s.hpics;
   if (S.mode === 'heads' && s.hcategories && typeof s.hcategories === 'object') {
@@ -516,6 +522,7 @@ function startRound(){
   if (S.mode === 'charades') return cgStart();
   if (S.mode === 'cards') return kdStart();
   if (S.mode === 'hungry') return gbStart();
+  if (S.mode === 'party') return pyStart();
   for (const id of S.order) S.players[id].waiting = false;
   const parts = S.order.filter(id => { const q = S.players[id]; return q.online && !q.spec && !(id === S.hostPid && !S.settings.hostPlays); });
   if (parts.length < 3) { fxTo(S.hostPid, { kind: 'toast', msg: 'You need at least 3 beans online to play 🫘' }); queueBroadcast(); return false; }
@@ -700,6 +707,7 @@ function hostTick(){
   else if (r && r.kind === 'charades') cgTick(now);
   else if (r && r.kind === 'cards') kdTick(now);
   else if (r && r.kind === 'hungry') gbTick(now);
+  else if (r && r.kind === 'party') pyTick(now);
   else if (r) {
     if (S.phase === 'answer' && now > r.ansEnds) toDiscuss();
     else if (S.phase === 'peek' && now > r.peekEnds) beginDiscuss();
@@ -726,6 +734,12 @@ function broadcast(){
     if (c && c.open) { try { const v = viewFor(pid); if (v.r && v.r.kind === 'heads') hdSendImgs(c, v); c.send({ t: 'view', v, now }); } catch (e) {} }
   }
   onView(viewFor(S.hostPid), now);
+}
+// a new view for one player only
+function sendView(pid){
+  const S = H.S; if (!S || !S.players[pid]) return; const now = Date.now();
+  if (pid === S.hostPid) { setTimeout(() => { if (H.S) onView(viewFor(H.S.hostPid), Date.now()); }, 0); return; }
+  const c = H.conns[pid]; if (c && c.open) { try { c.send({ t: 'view', v: viewFor(pid), now }); } catch (e) {} }
 }
 function fxTo(pid, fx){
   if (!H.S) return;
@@ -758,6 +772,7 @@ function viewFor(pid){
   else if (r && ph !== 'lobby' && r.kind === 'charades') cgView(v, pid);
   else if (r && ph !== 'lobby' && r.kind === 'cards') kdView(v, pid);
   else if (r && ph !== 'lobby' && r.kind === 'hungry') gbView(v, pid);
+  else if (r && ph !== 'lobby' && r.kind === 'party') pyView(v, pid);
   else if (r && ph !== 'lobby') {
     const R = v.r = { n: r.n, level: r.level, type: r.type, impN: r.impN, twist: r.twist, order: [], spk: -1, room: !!r.room };
     if (inR) v.me.perk = r.perks[pid] || null;
@@ -959,6 +974,7 @@ function onView(v, now){
   if (v.mode === 'charades') cgOnView(prev, v);
   if (v.mode === 'cards') kdOnView(prev, v);
   if (v.mode === 'hungry') gbOnView(prev, v);
+  if (v.mode === 'party') pyOnView(prev, v);
   render();
 }
 
@@ -968,12 +984,14 @@ function onView(v, now){
 function setMode(m){
   if (document.body.dataset.mode === m) return;
   document.body.dataset.mode = m;
-  // the newer games keep the family look and paint their own colours over it (body.words, body.charades, body.cards, body.hungry)
-  document.body.classList.toggle('mature', m === 'mature'); document.body.classList.toggle('family', m === 'family' || m === 'words' || m === 'charades' || m === 'cards' || m === 'hungry'); document.body.classList.toggle('charades', m === 'charades'); document.body.classList.toggle('cards', m === 'cards'); document.body.classList.toggle('hungry', m === 'hungry'); document.body.classList.toggle('heads', m === 'heads'); document.body.classList.toggle('words', m === 'words');
-  document.title = m === 'mature' ? 'Suspicious Beans: After Dark 🌶️' : m === 'heads' ? 'Bean Heads 🧠' : m === 'words' ? 'Word Sandwich 🥪' : m === 'charades' ? 'Charades 🎭' : m === 'cards' ? 'Bean Cards 🃏' : m === 'hungry' ? 'Hungry Beans 🍽️' : 'Suspicious Beans 🫘';
+  // the newer games keep the family look and paint their own colours over it (body.words, body.charades, body.cards, body.hungry, body.party)
+  document.body.classList.toggle('mature', m === 'mature'); document.body.classList.toggle('family', m === 'family' || m === 'words' || m === 'charades' || m === 'cards' || m === 'hungry' || m === 'party'); document.body.classList.toggle('party', m === 'party'); document.body.classList.toggle('charades', m === 'charades'); document.body.classList.toggle('cards', m === 'cards'); document.body.classList.toggle('hungry', m === 'hungry'); document.body.classList.toggle('heads', m === 'heads'); document.body.classList.toggle('words', m === 'words');
+  document.title = m === 'mature' ? 'Suspicious Beans: After Dark 🌶️' : m === 'heads' ? 'Bean Heads 🧠' : m === 'words' ? 'Word Sandwich 🥪' : m === 'charades' ? 'Charades 🎭' : m === 'cards' ? 'Bean Cards 🃏' : m === 'hungry' ? 'Hungry Beans 🍽️' : m === 'party' ? 'Bean Party 🎄' : 'Suspicious Beans 🫘';
   if (m === 'heads' && typeof hdEnter === 'function') hdEnter();
   if (m === 'words' && typeof wsEnter === 'function') wsEnter();
   const tc = $('meta[name=theme-color]'); if (tc) tc.content = THEME_COL[m] || THEME_COL.family;
+  if (m === 'party') { $('#bg').innerHTML = pyScene(); return; }
+  delete document.body.dataset.pg;
   const items = m === 'mature' ? ['🌶️','💋','🔥','🍒','🍑','😈','🥂','💦'] : m === 'heads' ? ['🧠','❓','🤔','🎭','⭐','🎮','🎬','📚'] : m === 'words' ? ['🥪','🔤','🍞','🥬','🍅','🧀','🎤','✏️'] : m === 'charades' ? ['🎭','🎬','🤫','👏','🌟','🍿','🎩','🎟️'] : m === 'cards' ? ['♠️','♥️','♣️','♦️','🃏','👑'] : m === 'hungry' ? ['🍽️','⭕','❌','😋','🍴','🦷'] : null;
   let h = '';
   for (let i = 0; i < 14; i++) h += `<span style="left:${ri(96)}%;animation-duration:${16 + ri(16)}s;animation-delay:-${ri(30)}s;font-size:${30 + ri(28)}px">${items ? pick(items) : beanSVG(randAv())}</span>`;
@@ -993,9 +1011,9 @@ function render(){
   if (key !== lastKey) {
     lastKey = key;
     if (V.phase !== 'reveal' && UI.anim) { UI.anim.cancel(); UI.anim = null; }
-    ({ lobby: drawLobby, answer: drawAnswer, peek: drawPeek, discuss: drawDiscuss, vote: drawVote, reveal: drawReveal, hclue: drawHClue, hplay: drawHPlay, hres: drawHRes, wpick: drawWPick, wplay: drawWPlay, wres: drawWRes, cready: drawCgReady, cplay: drawCgPlay, cres: drawCgRes, kplay: drawKPlay, kfin: drawKFin, kres: drawKRes, gplay: drawGPlay, gres: drawGRes })[V.phase]();
+    ({ lobby: drawLobby, answer: drawAnswer, peek: drawPeek, discuss: drawDiscuss, vote: drawVote, reveal: drawReveal, hclue: drawHClue, hplay: drawHPlay, hres: drawHRes, wpick: drawWPick, wplay: drawWPlay, wres: drawWRes, cready: drawCgReady, cplay: drawCgPlay, cres: drawCgRes, kplay: drawKPlay, kfin: drawKFin, kres: drawKRes, gplay: drawGPlay, gres: drawGRes, pplay: drawPPlay, pres: drawPRes })[V.phase]();
   }
-  ({ lobby: patchLobby, answer: patchAnswer, peek: patchPeek, discuss: patchDiscuss, vote: patchVote, reveal: () => {}, hclue: patchHClue, hplay: patchHPlay, hres: () => {}, wpick: patchWPick, wplay: patchWPlay, wres: () => {}, cready: () => {}, cplay: patchCgPlay, cres: patchCgRes, kplay: patchKPlay, kfin: () => {}, kres: () => {}, gplay: patchGPlay, gres: () => {} })[V.phase]();
+  ({ lobby: patchLobby, answer: patchAnswer, peek: patchPeek, discuss: patchDiscuss, vote: patchVote, reveal: () => {}, hclue: patchHClue, hplay: patchHPlay, hres: () => {}, wpick: patchWPick, wplay: patchWPlay, wres: () => {}, cready: () => {}, cplay: patchCgPlay, cres: patchCgRes, kplay: patchKPlay, kfin: () => {}, kres: () => {}, gplay: patchGPlay, gres: () => {}, pplay: patchPPlay, pres: patchPRes })[V.phase]();
   if (V.r && V.r.ends) $$('[data-ends]').forEach(el => { el.dataset.ends = V.r.ends; });
   renderTop(); renderDock();
 }
@@ -1006,6 +1024,7 @@ function screenKey(){
   if (v.r && v.r.kind === 'charades') return cgScreenKey(base);
   if (v.r && v.r.kind === 'cards') return kdScreenKey(base);
   if (v.r && v.r.kind === 'hungry') return gbScreenKey(base);
+  if (v.r && v.r.kind === 'party') return pyScreenKey(base);
   if (v.phase === 'answer') return base + '|' + (v.me.ans != null);
   if (v.phase === 'vote') return base + '|' + !!v.me.vote;
   if (v.phase === 'peek') return base + '|' + !!v.me.seen;
@@ -1019,7 +1038,7 @@ function renderTop(){
   else if (bar) bar.remove();
   if (!inRoom() || !V) { t.innerHTML = ''; return; }
   const L = V.level;
-  t.innerHTML = `<div class="brand">${V.mode === 'mature' ? '🌶️ After Dark' : V.mode === 'heads' ? '🧠 Bean Heads' : V.mode === 'words' ? wsBrand() : V.mode === 'charades' ? '🎭 Charades' : V.mode === 'cards' ? kdBrand() : V.mode === 'hungry' ? '🍽️ Hungry Beans' : '🫘 Suspicious Beans'}</div><span class="chip">🔑 ${esc(V.code)}</span>${V.mode === 'cards' || V.mode === 'hungry' ? '' : `<span class="chip">LVL ${L} ${lvlEmoji(L)}</span>`}<span class="chip" title="connection"><span class="dot ${NET === 'ok' ? '' : 'warn'}"></span></span>`;
+  t.innerHTML = `<div class="brand">${V.mode === 'mature' ? '🌶️ After Dark' : V.mode === 'heads' ? '🧠 Bean Heads' : V.mode === 'words' ? wsBrand() : V.mode === 'charades' ? '🎭 Charades' : V.mode === 'cards' ? kdBrand() : V.mode === 'hungry' ? '🍽️ Hungry Beans' : V.mode === 'party' ? pyBrand() : '🫘 Suspicious Beans'}</div><span class="chip">🔑 ${esc(V.code)}</span>${V.mode === 'cards' || V.mode === 'hungry' || V.mode === 'party' ? '' : `<span class="chip">LVL ${L} ${lvlEmoji(L)}</span>`}<span class="chip" title="connection"><span class="dot ${NET === 'ok' ? '' : 'warn'}"></span></span>`;
 }
 
 /* ---------- home ---------- */
@@ -1088,6 +1107,7 @@ function hostLogin(){
     if (mode === 'charades') setTimeout(() => toast('🎭 Charades — act it out, no talking!', true), 300);
     if (mode === 'cards') setTimeout(() => toast('🃏 Bean Cards — first to finish wins!', true), 300);
     if (mode === 'hungry') setTimeout(() => toast('🍽️ Hungry Beans — big ones eat little ones!', true), 300);
+    if (mode === 'party') setTimeout(() => toast('🎄 Bean Party — eight games for the whole room!', true), 300);
   };
   $('#pwGo').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
   $('#pw').focus();
@@ -1112,19 +1132,19 @@ function drawLobby(){
   $('#app').innerHTML = `
   <div class="card center">
     ${V.mode === 'heads' ? '<div class="hlogo"><span>BEAN HEADS</span><small>★ WHO AM I? ★</small></div>' : ''}
-    ${V.mode === 'words' ? wsLogoHTML() : ''}${V.mode === 'charades' ? cgLogoHTML() : ''}${V.mode === 'cards' ? kdLogoHTML() : ''}${V.mode === 'hungry' ? gbLogoHTML() : ''}
+    ${V.mode === 'words' ? wsLogoHTML() : ''}${V.mode === 'charades' ? cgLogoHTML() : ''}${V.mode === 'cards' ? kdLogoHTML() : ''}${V.mode === 'hungry' ? gbLogoHTML() : ''}${V.mode === 'party' ? pyLogoHTML() : ''}
     ${host ? `<div class="lbl">Room password — tell your beans!</div><div class="roomcode">${esc(V.code)}</div>
       <div id="qr"></div><div class="small muted">Scan to join, or open this site and type the password</div>
       <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm blue" id="share">📤 Share invite</button><button class="btn sm white" id="copy">📋 Copy link</button></div>`
     : V.me.spec ? `<div class="big-emoji">📺</div><h2>TV mode</h2><p class="muted">This screen shows the big moments. Join on your phones with:</p><div class="roomcode">${esc(V.code)}</div><div id="qr"></div>`
-    : `<h2>You're in! 🎉</h2><p class="muted">Waiting for the host to start… ${V.mode === 'heads' ? 'get your thinking cap on 🧠' : V.mode === 'words' ? 'warm up that vocabulary 🔤' : V.mode === 'charades' ? 'stretch those acting muscles 🤸' : V.mode === 'cards' ? 'practise your poker face 😐' : V.mode === 'hungry' ? 'the beans are getting hungry 😋' : 'warm up those lying muscles.'}</p>`}
+    : `<h2>You're in! 🎉</h2><p class="muted">Waiting for the host to start… ${V.mode === 'heads' ? 'get your thinking cap on 🧠' : V.mode === 'words' ? 'warm up that vocabulary 🔤' : V.mode === 'charades' ? 'stretch those acting muscles 🤸' : V.mode === 'cards' ? 'practise your poker face 😐' : V.mode === 'hungry' ? 'the beans are getting hungry 😋' : V.mode === 'party' ? 'get your best straight face ready 😐' : 'warm up those lying muscles.'}</p>`}
     ${V.mode === 'mature' ? '<div><span class="adult">18+ AFTER DARK</span></div>' : ''}
-    ${V.mode === 'cards' || V.mode === 'hungry' ? '' : '<div class="lvlbadge" id="lvlNext"></div>'}
-  </div>
+    ${V.mode === 'cards' || V.mode === 'hungry' || V.mode === 'party' ? '' : '<div class="lvlbadge" id="lvlNext"></div>'}
+  </div>${V.mode === 'party' ? pyPickHTML() : ''}
   <div class="card"><div class="row"><h3 class="grow">🫘 Beans <span id="pcount" class="muted"></span></h3>${!V.me.spec ? `<button class="btn sm white" id="editMe">🎨 My look</button>` : ''}</div><div id="plist" class="plist" style="margin-top:8px"></div></div>
   ${V.round > 0 ? `<div class="card"><h3>🏆 Scoreboard</h3><div id="score" class="scores"></div></div>` : ''}
-  ${host ? settingsHTML() : `<div class="card small" id="rules"></div>`}
-  ${host ? `<button class="btn big pink" id="startBtn">▶ START ROUND</button><p class="center small muted" id="startHint"></p>
+  ${host ? settingsHTML() : V.mode === 'party' ? '' : `<div class="card small" id="rules"></div>`}
+  ${host ? `${V.mode === 'party' ? '' : '<button class="btn big pink" id="startBtn">▶ START ROUND</button><p class="center small muted" id="startHint"></p>'}
      <button class="btn full red" id="endBtn" style="margin-top:14px">🛑 End lobby (signs everyone out)</button>`
     : `<button class="btn full white" id="leaveBtn" style="margin-top:6px">🚪 Leave lobby</button>`}`;
   if (host || V.me.spec) makeQR(url);
@@ -1135,12 +1155,13 @@ function drawLobby(){
     $('#startBtn').onclick = () => { sfx('pop'); send({ t: 'start' }); };
     $('#endBtn').onclick = confirmEnd;
     const val = id => $(id) ? $(id).value : undefined;
-    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: val('#sDisc'), imps: val('#sImps'), hturn: val('#sTurn'), wtime: val('#sWTime'), ctime: val('#sCTime'), cgtime: val('#sCgTime'), ktime: val('#sKTime'), kstack: val('#sKStack'), kmulti: val('#sKMulti'), kcount: val('#sKCount'), kdeck: val('#sKDeck'), khand: val('#sKHand'), gtime: val('#sGTime'), gset: val('#sGSet'), ghint: val('#sGHint'), hcategories: V.mode === 'heads' ? Object.fromEntries(Array.from($$('[data-hcategory]'), el => [el.dataset.hcategory, el.checked])) : undefined, lvl: val('#sLvl'), every: val('#sEvery'), dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
+    const sendSet = extra => send({ t: 'settings', s: Object.assign({ disc: val('#sDisc'), imps: val('#sImps'), hturn: val('#sTurn'), wtime: val('#sWTime'), ctime: val('#sCTime'), cgtime: val('#sCgTime'), ktime: val('#sKTime'), kstack: val('#sKStack'), kmulti: val('#sKMulti'), kcount: val('#sKCount'), kdeck: val('#sKDeck'), khand: val('#sKHand'), gtime: val('#sGTime'), gset: val('#sGSet'), ghint: val('#sGHint'), pspeed: val('#sPSpeed'), hcategories: V.mode === 'heads' ? Object.fromEntries(Array.from($$('[data-hcategory]'), el => [el.dataset.hcategory, el.checked])) : undefined, lvl: val('#sLvl'), every: val('#sEvery'), dares: $('#sDares').checked, hostPlays: $('#sPlay').checked, room: !!V.set.room }, extra || {}) });
     $$('#settings select, #settings input').forEach(el => el.onchange = () => sendSet());
     $$('#sRoom button').forEach(b => b.onclick = () => { sendSet({ room: b.dataset.v === '1' }); sfx('click'); });
     $$('#sWGame button').forEach(b => b.onclick = () => { sendSet({ wgame: b.dataset.g }); sfx('click'); });
     $$('#sKGame button').forEach(b => b.onclick = () => { sendSet({ kgame: b.dataset.g }); sfx('click'); });
     $$('#sGMode button').forEach(b => b.onclick = () => { sendSet({ gmode: b.dataset.g }); sfx('click'); });
+    $$('#pPick button').forEach(b => b.onclick = () => { sendSet({ pgame: b.dataset.g }); sfx('click'); });
   } else $('#leaveBtn').onclick = async () => { if (await ask('Leave the lobby?', 'You can rejoin with the room password.', '🚪 Leave', 'Stay')) { send({ t: 'leave' }); setTimeout(() => { leaveRoom(); render(); }, 300); } };
 }
 function settingsHTML(){
@@ -1149,6 +1170,7 @@ function settingsHTML(){
   if (V.mode === 'charades') return cgSettingsHTML();
   if (V.mode === 'cards') return kdSettingsHTML();
   if (V.mode === 'hungry') return gbSettingsHTML();
+  if (V.mode === 'party') return pySettingsHTML();
   const s = V.set;
   return `<div class="card" id="settings"><h3>⚙️ Game settings</h3>
   <div class="lbl">Where are you playing?</div>
@@ -1165,12 +1187,13 @@ function settingsHTML(){
   </div>`;
 }
 function patchLobby(){
-  const ps = V.players, playing = ps.filter(p => !p.spec), heads = V.mode === 'heads', words = V.mode === 'words', char = V.mode === 'charades', cards = V.mode === 'cards', hungry = V.mode === 'hungry', need = heads || words || char || cards || hungry ? 2 : 3;
+  const ps = V.players, playing = ps.filter(p => !p.spec), heads = V.mode === 'heads', words = V.mode === 'words', char = V.mode === 'charades', cards = V.mode === 'cards', hungry = V.mode === 'hungry', party = V.mode === 'party', need = party ? pyNeed() : heads || words || char || cards || hungry ? 2 : 3;
   $('#pcount').textContent = `(${playing.length}${playing.length < need ? ` — need ${need}+` : ''})`;
   $('#plist').innerHTML = ps.map(p => plHTML(p, { kick: V.isHost && p.pid !== V.hostPid })).join('');
   bindKicks('#plist');
   if ($('#lvlNext')) $('#lvlNext').innerHTML = `Next round: <b>LEVEL ${V.level}</b> · ${lvlName(V.level)} ${lvlEmoji(V.level)}`;
   if ($('#score')) $('#score').innerHTML = scoreHTML();
+  if (V.mode === 'party') pyPatchLobby();
   if (V.isHost) {
     if (heads) {
       $$('[data-hcategory]').forEach(el => { el.checked = (V.set.hcategories || {})[el.dataset.hcategory] !== false; });
@@ -1182,7 +1205,7 @@ function patchLobby(){
     const k = impCount(n, V.set);
     $$('#sRoom button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === !!V.set.room));
     if ($('#roomHint')) $('#roomHint').textContent = heads ? HD_ROOM_HINT[V.set.room ? 1 : 0] : char ? cgRoomHint(V.set.room) : cards ? KD_ROOM_HINT[V.set.room ? 1 : 0] : V.set.room ? 'Answers stay on each phone. After the real question flashes up, everyone turns their screen around to show their answer.' : 'Answers show up on everyone’s screen. Best when you’re in different places, e.g. on a video call.';
-    $('#startHint').textContent = n < need ? `Waiting for at least ${need} players (${n} right now)` : heads ? `${n} players · ${V.set.hturn || 2} min max per turn` : words ? wsStartHint(n) : char ? cgStartHint(n) : cards ? kdStartHint(n) : hungry ? gbStartHint(n) : `${n} players · ${k} imposter${k > 1 ? 's' : ''} · ${V.set.disc} min to argue`;
+    $('#startHint').textContent = n < need ? `Waiting for at least ${need} players (${n} right now)` : heads ? `${n} players · ${V.set.hturn || 2} min max per turn` : words ? wsStartHint(n) : char ? cgStartHint(n) : cards ? kdStartHint(n) : hungry ? gbStartHint(n) : party ? pyStartHint(n) : `${n} players · ${k} imposter${k > 1 ? 's' : ''} · ${V.set.disc} min to argue`;
     if (words) { wsDictNote(); wsPatchLobby(); }
     if (cards) kdPatchLobby();
     if (hungry) gbPatchLobby();
@@ -1224,7 +1247,7 @@ function makeQR(url){
   try { new QRCode(el, { text: url, width: 140, height: 140, colorDark: '#2b1d3a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch (e) { el.style.display = 'none'; }
 }
 function shareInvite(url){
-  const text = `Join my ${V.mode === 'heads' ? 'Bean Heads' : V.mode === 'words' ? wsGameName() : V.mode === 'charades' ? 'Charades' : V.mode === 'cards' ? 'Bean Cards' : V.mode === 'hungry' ? 'Hungry Beans' : 'Suspicious Beans'} game! Room password: ${V.code}`;
+  const text = `Join my ${V.mode === 'heads' ? 'Bean Heads' : V.mode === 'words' ? wsGameName() : V.mode === 'charades' ? 'Charades' : V.mode === 'cards' ? 'Bean Cards' : V.mode === 'hungry' ? 'Hungry Beans' : V.mode === 'party' ? 'Bean Party' : 'Suspicious Beans'} game! Room password: ${V.code}`;
   if (navigator.share) navigator.share({ title: 'Suspicious Beans', text, url }).catch(() => {}); else copyText(url);
 }
 function copyText(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Link copied!')).catch(() => toast(t)); }
@@ -1552,9 +1575,9 @@ function renderDock(){
   const ph = V.phase; let h = '';
   if (V.isHost && ph !== 'lobby') h += `<button class="btn sm purple" id="dAdmin">👑</button>`;
   if (!V.me.spec && !NO_PERKS.includes(V.mode) && !document.body.classList.contains('showmode')) h += `<button class="btn sm white" id="dBag">🎒 ${bag().length}</button>`;
-  if ((ph === 'vote' || ph === 'reveal' || ph === 'hres' || ph === 'wres' || ph === 'cres' || ph === 'kplay' || ph === 'kfin' || ph === 'kres' || ph === 'gplay' || ph === 'gres' || ((ph === 'discuss' || ph === 'hplay' || (ph === 'cplay' && !V.me.act)) && !(V.r && V.r.room))) && !V.me.spec) h += REACTS[V.mode].map(e => `<button class="rx" data-e="${e}">${e}</button>`).join('');
+  if ((ph === 'vote' || ph === 'reveal' || ph === 'hres' || ph === 'wres' || ph === 'cres' || ph === 'kplay' || ph === 'kfin' || ph === 'kres' || ph === 'gplay' || ph === 'gres' || ph === 'pplay' || ph === 'pres' || ((ph === 'discuss' || ph === 'hplay' || (ph === 'cplay' && !V.me.act)) && !(V.r && V.r.room))) && !V.me.spec) h += REACTS[V.mode].map(e => `<button class="rx" data-e="${e}">${e}</button>`).join('');
   if (!h) { d.innerHTML = ''; return; }
-  const many = h.split('class="rx"').length > 9;          // nine emojis have to shrink a little to fit on a phone
+  const many = h.split('class="rx"').length > 9 || V.mode === 'party';          // nine emojis have to shrink a little to fit on a phone
   d.innerHTML = `<div class="in${many ? ' many' : ''}${many && V.isHost ? ' crown' : ''}">${h}</div>`;
   if ($('#dBag')) $('#dBag').onclick = () => bagSheet();
   if ($('#dAdmin')) $('#dAdmin').onclick = () => adminSheet();
@@ -1584,7 +1607,7 @@ function floatReact(e, pid){
   $('#floaters').appendChild(el); setTimeout(() => el.remove(), 2700);
 }
 function adminSheet(){
-  const skip = { answer: '⏭ Stop waiting — show the answers now', peek: '⏭ Hide the question — start the debate now', discuss: '⏭ End the discussion — start voting', vote: '⏭ Close the vote — reveal now', hclue: '⏭ Stop waiting — start the turns now', hplay: '⏭ Skip this player’s turn', wpick: '⏭ Stop waiting — let the game pick the letters', wplay: V.r && V.r.game === 'chain' ? '⏭ Skip this player (they’re out)' : '⏭ End this round now (nobody wins)', kplay: '⏭ Skip this player (they pick a card)', kfin: '⏭ Turn the last card over now', gplay: '⏭ Skip this player’s turn', cready: '⏭ Skip this actor — next bean', cplay: '⏭ End this turn now' }[V.phase];
+  const skip = { answer: '⏭ Stop waiting — show the answers now', peek: '⏭ Hide the question — start the debate now', discuss: '⏭ End the discussion — start voting', vote: '⏭ Close the vote — reveal now', hclue: '⏭ Stop waiting — start the turns now', hplay: '⏭ Skip this player’s turn', wpick: '⏭ Stop waiting — let the game pick the letters', wplay: V.r && V.r.game === 'chain' ? '⏭ Skip this player (they’re out)' : '⏭ End this round now (nobody wins)', kplay: '⏭ Skip this player (they pick a card)', kfin: '⏭ Turn the last card over now', gplay: '⏭ Skip this player’s turn', pplay: '⏭ Move on to the next part now', cready: '⏭ Skip this actor — next bean', cplay: '⏭ End this turn now' }[V.phase];
   sheet(`<h2>👑 Host controls</h2><p class="small muted">You're playing too, so nothing here shows you secret info.</p>
     ${skip ? `<button class="btn full blue" id="aSkip" style="margin-top:8px">${skip}</button>` : ''}
     <h3 style="margin-top:16px">Beans</h3>
@@ -1673,6 +1696,7 @@ function ticker(){
   if (typeof cgTicker === 'function') cgTicker(now);
   if (typeof kdTicker === 'function') kdTicker(now);
   if (typeof gbTicker === 'function') gbTicker(now);
+  if (typeof pyTicker === 'function') pyTicker(now);
 }
 let WL = null;
 async function wake(){ try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !WL) { WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => WL = null); } } catch (e) {} }

@@ -9,8 +9,8 @@ A goofy party game for phones. Everyone gets the same secret question, except th
 - Everyone else opens the site on their own phone and types the room password. A laptop or TV can join as a watch-only big screen.
 - The host's device runs the game. Players connect to it directly over WebRTC with [PeerJS](https://peerjs.com), so there is no game server or database.
 - If two phones can't connect directly (mobile data, different networks, strict Wi-Fi), the game switches to a backup route after about 7 seconds. It relays messages through public MQTT brokers (EMQX, HiveMQ and Mosquitto) over secure WebSockets. Relayed messages are encrypted with a key made from the room password.
-- One site, nine games. The admin password the host types picks which lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, **Bean Heads**, **Word Sandwich** (whose lobby also plays **Word Chain**), **Charades**, **Bean Cards** (**Cutter** and **Color Beans**), or **Hungry Beans**. Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
-- Everyone types their own answer; there are no multiple-choice options.
+- One site, seventeen games. The admin password the host types picks which lobby runs: **Suspicious Beans (Family)**, **Suspicious Beans: After Dark (18+)**, **Bean Heads**, **Word Sandwich** (whose lobby also plays **Word Chain**), **Charades**, **Bean Cards** (**Cutter** and **Color Beans**), **Hungry Beans**, or **Bean Party** (eight party games, see below). Players just type the room password and land in whichever game the host picked. The two Suspicious Beans modes each have their own question bank in `questions.js`.
+- In Suspicious Beans everyone types their own answer; there are no multiple-choice options. (Bean Party questions are tap to answer.)
 - In the debate, every player takes a turn explaining why they put their answer, crew and imposters alike. In Online mode the screen shows the turn order, then the floor opens for arguing.
 - The host picks where you're playing:
   - **Same room** (default): answers stay on each phone. After everyone locks in, each player privately sees the real question for a few seconds (the imposter sees both questions), then it hides. Then each phone shows nothing but the timer and that player's answer, full screen. Everyone turns their phone around and takes a turn explaining why they put their answer. When the timer runs out, voting starts.
@@ -104,6 +104,25 @@ Tic-tac-toe where bigger beans swallow smaller ones, for 2 to 16 players, unlock
 - Score: 100 for a win (everyone on the team gets it), 30 each for a tie. The loser gets a dare.
 - Host settings: time per turn (15 to 90 s), beans per side (9 or 6), dots, dares.
 
+## 🎄 Bean Party
+Eight quick party games in one lobby, made for 13 or more people in the same room (up to 24). The host picks a game, or **Surprise mix** for a different one every round. Scores carry on from game to game.
+
+| Game | In one line |
+|---|---|
+| Who Got It Wrong? | Answer in secret, then act like you got it right. If most of the room got it wrong, you hunt the few who knew. |
+| Bean Poker | Guess a number, then bet, raise or fold as hints appear. The closest guess still in takes the pot. |
+| Two Liars, One Genius | Three people explain an answer. Only one of them can see it. |
+| Secret Twins | Find the other half of your pair without saying your word. Some people have no twin. |
+| Hot Bean | Answer to throw. Only one throw is the real bomb. |
+| Dodgy Dealer | Sell the room a fact that may be a lie. |
+| Customs Check | Say where you come from. The officer searches you or lets you through. |
+| Poisoned Tea | Right answers let you peek into a cup or swap two. Then drink or refuse. |
+
+- Host settings: speed (quick, normal, relaxed), dares on or off, and whether the host plays.
+- **Dares** go to the loser or a caught bluffer. The host or the person who got it can ask for a different one.
+- All the questions, claims, pairs, countries and dares are in `facts.js`. Lines marked with `*` can go out of date (who is president, records, champions). They were last checked on 23 December 2026.
+- `tests/check-facts.mjs` compares the facts with saved source pages.
+
 ## Character categories
 The Bean Heads host can uncheck Anime, Video games, Books, or Cartoons & animated movies in the lobby. Categories overlap: turning off either matching category removes the identity. The selection is saved with the lobby and applies to the next deal. Most famous people and live-action characters remain available; crossover cards explicitly tagged as games, such as MrBeast's Fortnite appearance and Peter Parker, follow the Video games checkbox too.
 
@@ -119,8 +138,11 @@ All assignments are validated against their clue before a round starts. If a sma
 - `charades.js`: Charades (the words, guess checking, turns, screens)
 - `cards.js`: Bean Cards (both games: rules, dealing, card art, screens)
 - `hungry.js`: Hungry Beans (rules, teams, the beans, screens)
+- `facts.js`: Bean Party questions, claims, pairs, countries and dares
+- `party.js`: Bean Party rules, run by the host
+- `partyui.js`: Bean Party screens
 - `words/enable1.txt`: the word list both word games check against (public domain, see `words/README.md`)
-- `tests/`: run `node --test tests/heads.test.mjs tests/words.test.mjs tests/charades.test.mjs tests/cards.test.mjs tests/hungry.test.mjs`
+- `tests/`: run `node --test tests/heads.test.mjs tests/words.test.mjs tests/charades.test.mjs tests/cards.test.mjs tests/hungry.test.mjs tests/party.test.mjs`
 - `pics/`: optional public character pictures for Bean Heads (see `pics/README.md`)
 
 All bean art, sounds and questions are original. Character art and photographs in `pics/` came from Pinterest and belong to their respective owners; their source image links are recorded in `pics/sources.json`.

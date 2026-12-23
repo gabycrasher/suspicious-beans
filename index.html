@@ -831,6 +831,239 @@ body.hungry .card.gtable{margin:10px 0;padding:10px 12px 10px;background:linear-
 @media(max-height:780px) and (min-width:620px){.gban{display:none}body.hungry .card.gtable:not(.gend){margin-top:6px;padding:8px 12px}.gtable{--rest:432px}.gtable.gwatch{--rest:300px}.gboard{margin:9px auto 5px}.gside .bean{width:32px;height:40px}.gside{padding:2px 7px}.gstat{padding:3px 14px}.gneed{margin-top:3px}.gtray{padding:4px 14px 9px}.gpc{height:76px}.gpc .gz1{width:25px}.gpc .gz2{width:35px}.gpc .gz3{width:46px}}
 @media(prefers-reduced-motion:reduce){.gdrop,.grise,.geaten,.gulp,.gend .gwin,.gend .gdim{animation-duration:.01s}.gcell.can::before{animation:none}}
 @media(max-width:380px){.hcategory-grid{grid-template-columns:1fr}}
+
+/* =====================================================================
+   BEAN PARTY (body.party, always together with body.family). body[data-pg] says which game is on, and every game has its own place
+   ===================================================================== */
+body.party{--accent:#ff4f7b;--accent2:#ffd23f;--muted:#6a5a78;--g1:#8f62ff;--g2:#1b1447;--eo:cubic-bezier(.23,1,.32,1);background:linear-gradient(180deg,#15103d 0%,#3a1f63 42%,#b0406c 74%,#ff9a4d 100%);background-color:#1b1447;background-attachment:fixed}
+body.party .card,body.party .card:nth-of-type(n){--tint:#fff6e3;background:linear-gradient(180deg,var(--tint) 0,#fffdf8 120px)}
+body.party .btn{touch-action:manipulation;transition:transform .14s var(--eo),box-shadow .14s var(--eo),filter .15s}
+body.party .btn.big{font-size:22px;padding:15px 18px}
+body.party .btn small{display:block;font:800 13px/1.1 'Nunito',sans-serif;opacity:.85;letter-spacing:0;text-shadow:none}
+body.party .btn:focus-visible,body.party button:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 3px var(--ink)}
+body.party #top .brand{color:#ff4f7b}
+body.party .sheet{background:linear-gradient(180deg,#fff0cf,#fff 170px)}
+body.party p{font-size:16px}body.party p.small{font-size:14px}
+body.party h2{text-wrap:balance}
+
+/* the places behind the cards */
+body.party[data-pg=wrong]{--g1:#ffd23f;--g2:#e79a00;background:repeating-conic-gradient(from 4deg at 50% 34%,#ffc726 0 10deg,#ffd75a 10deg 20deg) fixed;background-color:#ffcf40}
+body.party[data-pg=poker]{--g1:#178a53;--g2:#0b4a2f;background:radial-gradient(ellipse 80% 60% at 50% 38%,#25a565,#0f6b41 60%,#083a24) fixed;background-color:#0f6b41}
+body.party[data-pg=liars]{--g1:#d8263a;--g2:#4c0713;background:linear-gradient(180deg,#2a0610,#5e0a1c 60%,#7c3b1b 60.2%,#4b2210) fixed;background-color:#4c0713}
+body.party[data-pg=twins]{--g1:#ff6f5e;--g2:#0f8f84;background:radial-gradient(rgba(255,255,255,.16) 3px,transparent 3.6px) 0 0/30px 30px fixed,linear-gradient(115deg,#ff7a66 50%,#18b5a6 50.1%) fixed;background-color:#ff7a66}
+body.party[data-pg=bean]{--g1:#e8480f;--g2:#2a0d0d;background:radial-gradient(ellipse 90% 60% at 50% 105%,var(--lava,#8a2a12),transparent 70%) fixed,linear-gradient(180deg,#1d0a14,#3a1018) fixed;background-color:#2a0d0d}
+body.party[data-pg=bean][data-heat="1"]{--lava:#e2541a}body.party[data-pg=bean][data-heat="2"]{--lava:#ffb01f}
+body.party[data-pg=dealer]{--g1:#0f9a93;--g2:#0a5f5b;background:radial-gradient(rgba(255,255,255,.2) 2.5px,transparent 3px) 0 0/24px 24px fixed,linear-gradient(180deg,#5fdcd3,#2bbdb4) fixed;background-color:#2bbdb4}
+body.party[data-pg=customs]{--g1:#2a74c9;--g2:#17477f;background:linear-gradient(180deg,#6cc1ff,#bfe6ff 65%,#eaf7ff) fixed;background-color:#8fd3ff}
+body.party[data-pg=tea]{--g1:#a8375f;--g2:#571a33;background:radial-gradient(circle at 50% 50%,#f4a63a 0 9px,transparent 9.6px 15px,#e2622f 15.6px 22px,transparent 22.6px 28px,#f4a63a 28.6px 31px,transparent 31.6px) 0 0/84px 84px fixed,radial-gradient(circle,#c94f76 0 6px,transparent 6.6px) 42px 42px/84px 84px fixed,#7b2346;background-color:#7b2346}
+body.party #bg{opacity:1}
+body.party[data-pg=tea] #bg{background:rgba(90,24,52,.45)}
+#bg>i,#bg>svg{position:absolute;display:block}
+.pystars{inset:0 0 38%;background:radial-gradient(#fff 1.2px,transparent 1.8px) 0 0/86px 92px,radial-gradient(#ffe9a8 1.6px,transparent 2.2px) 34px 50px/132px 118px,radial-gradient(rgba(255,255,255,.7) 1px,transparent 1.5px) 12px 20px/54px 64px;-webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent)}
+.pymoon{right:9%;top:96px;width:74px;height:74px;border-radius:50%;background:#fff3cf;box-shadow:inset -12px -8px 0 #f3dfa8}
+.pysav{left:0;bottom:0;width:100%;height:max(180px,26vh)}
+.pywire{left:0;right:0;top:52px;height:70px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='70'%3E%3Cpath d='M0 6Q140 74 280 6' fill='none' stroke='%230c0826' stroke-width='3'/%3E%3Cg stroke='%230c0826' stroke-width='2'%3E%3Cellipse cx='44' cy='32' rx='7' ry='9' fill='%23ff5257'/%3E%3Cellipse cx='140' cy='50' rx='7' ry='9' fill='%233ddc97'/%3E%3Cellipse cx='236' cy='32' rx='7' ry='9' fill='%23ffd23f'/%3E%3C/g%3E%3C/svg%3E") repeat-x}
+.pywire.b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='70'%3E%3Cg stroke='%230c0826' stroke-width='2'%3E%3Cellipse cx='92' cy='44' rx='7' ry='9' fill='%234ba3f0'/%3E%3Cellipse cx='188' cy='44' rx='7' ry='9' fill='%23ff8c42'/%3E%3C/g%3E%3C/svg%3E");animation:pytwk 2.4s ease-in-out infinite alternate}
+@keyframes pytwk{from{opacity:1}to{opacity:.35}}
+.pycloud{opacity:.9;animation:pydrift 60s linear infinite alternate}
+@keyframes pydrift{to{transform:translateX(70px)}}
+.pycurt{top:0;bottom:0;width:max(9vw,34px);background:repeating-linear-gradient(90deg,#b3182b 0 12px,#d8263a 12px 24px,#8f1424 24px 30px);border:0 solid #2b0a10}
+.pycurt.l{left:0;border-right-width:3px;border-radius:0 0 60px 0}.pycurt.r{right:0;border-left-width:3px;border-radius:0 0 0 60px}
+.pybeam{top:-60px;width:70vw;height:110vh;background:linear-gradient(180deg,rgba(255,240,170,.38),transparent 75%);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%)}
+.pybeam.l{left:-6vw;transform:rotate(-14deg)}.pybeam.r{right:-6vw;transform:rotate(14deg)}
+.pyawn{left:0;right:0;top:0;height:86px;background:repeating-linear-gradient(90deg,#ff5257 0 40px,#fff 40px 80px);-webkit-mask:linear-gradient(#000 0 0) 0 0/100% 66px no-repeat,radial-gradient(circle at 20px 0,#000 19.5px,transparent 20px) 0 66px/40px 20px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% 66px no-repeat,radial-gradient(circle at 20px 0,#000 19.5px,transparent 20px) 0 66px/40px 20px repeat-x}
+
+/* lobby */
+.pylogo{display:flex;align-items:center;justify-content:center;gap:0 1px;white-space:nowrap;font-family:'Lilita One','Nunito',sans-serif;font-size:clamp(34px,12.6vw,74px);line-height:1;margin:4px 0 14px}
+.pylogo b{font-weight:400;display:inline-block;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);transform:rotate(calc((var(--i) - 4) * 1.6deg)) translateY(calc((var(--i) - 4) * (var(--i) - 4) * .4px))}
+.pylogo b:nth-of-type(4n+1){color:#ff5257}.pylogo b:nth-of-type(4n+2){color:#ffd23f}.pylogo b:nth-of-type(4n+3){color:#3ddc97}.pylogo b:nth-of-type(4n+4){color:#4ba3f0}
+.pylogo em{width:.24em}
+.pyart{display:block;overflow:hidden}.pysvg{width:100%;height:100%;display:block}
+.pyc-wrong{background:#ffd23f}.pyc-poker{background:#25a565}.pyc-liars{background:#5e0a1c}.pyc-twins{background:linear-gradient(115deg,#ff9180 50%,#3fcabb 50.1%)}.pyc-bean{background:#ff8a3c}.pyc-dealer{background:#5fdcd3}.pyc-customs{background:#8fd3ff}.pyc-tea{background:#d9668b}.pyc-mix{background:#2c2170}
+.pypick{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:10px}
+.pypick button{font:inherit;color:var(--text);text-align:left;padding:0 0 10px;border:3px solid var(--ink);border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 5px 0 var(--ink);display:flex;flex-direction:column;position:relative;transition:transform .16s var(--eo),box-shadow .16s var(--eo);touch-action:manipulation}
+.pypick button .pyart{height:104px;padding:6px 10px 2px}
+.pypick b{font:400 17.5px/1.1 'Lilita One','Nunito',sans-serif;padding:8px 10px 2px;background:#fff;border-top:3px solid var(--ink)}
+.pypick small{font-size:13.5px;line-height:1.25;color:#5f4f70;padding:0 10px;background:#fff;flex:1;margin-bottom:-10px;padding-bottom:10px}
+.pypick button:active{transform:scale(.97)}
+.pypick button.on{transform:translateY(-4px);box-shadow:0 0 0 4px #fff,0 0 0 8px var(--accent),0 9px 0 7px var(--ink)}
+.pypick button.on::after{content:'✓';position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;border:3px solid var(--ink);font:400 18px/27px 'Lilita One','Nunito',sans-serif;text-align:center}
+.pypick button:last-child{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}.pypick button:last-child .pyart{width:42%;height:96px}.pypick button:last-child b{border-top:0;border-left:3px solid var(--ink);flex:1;width:50%;padding-top:24px}.pypick button:last-child b+small{position:absolute;left:42%;right:0;top:46px;padding-left:13px;background:none}
+@media(hover:hover){.pypick button:not(.on):hover{transform:translateY(-3px)}}
+@media(min-width:620px){.pypick{grid-template-columns:repeat(3,1fr)}.pypick button:last-child{grid-column:auto;flex-direction:column;flex-wrap:nowrap}.pypick button:last-child .pyart{width:auto;height:104px}.pypick button:last-child b{border-left:0;border-top:3px solid var(--ink);flex:none;width:auto;padding-top:8px}.pypick button:last-child b+small{position:static;padding-left:10px;background:#fff}}
+.pynow{margin:18px 0 14px}.card.pynow{margin:14px 0}.pynow .pyart{height:150px;border:3px solid var(--ink);border-radius:18px;margin:6px 0 12px;padding:8px}
+.pyhero{height:150px;border:3px solid var(--ink);border-radius:18px;margin:0 44px 14px 0;padding:8px}
+.pyhow{list-style:none;counter-reset:h;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.pyhow li{counter-increment:h;display:grid;grid-template-columns:32px 1fr;gap:10px;font-size:16.5px;line-height:1.35;align-items:start}
+.pyhow li::before{content:counter(h);font:400 16px/26px 'Lilita One','Nunito',sans-serif;text-align:center;height:30px;border:2.5px solid var(--ink);border-radius:50%;background:var(--accent2);margin-top:-2px}
+
+/* the header that stays on screen: which game, what to do now, and how long is left */
+.py.fresh>*{animation:pyin .3s var(--eo) both}.py.fresh>:nth-child(3){animation-delay:40ms}.py.fresh>:nth-child(4){animation-delay:80ms}.py.fresh>:nth-child(n+5){animation-delay:120ms}
+.py.fresh>.pyh{animation:none}
+@keyframes pyin{from{opacity:0;transform:translateY(14px)}}
+.pyh{position:sticky;top:64px;z-index:15;display:grid;grid-template-columns:64px 1fr auto auto;grid-template-areas:"a s t h" "a n n n";column-gap:10px;align-items:center;margin:12px 0 14px;padding:7px 9px 13px 9px;background:var(--g1);border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink),0 16px 26px -12px rgba(20,8,30,.6);color:#fff;overflow:hidden}
+.pyh .pyart{grid-area:a;height:58px;overflow:visible}.pyht{display:contents}
+.pyh small{grid-area:s;font-size:13px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pyh h2{grid-area:n;margin:0;font-size:clamp(20px,5.8vw,27px);line-height:1.08;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill;overflow-wrap:anywhere}
+.pyh .timer{grid-area:t;margin:0;font-size:19px;font-variant-numeric:tabular-nums;color:inherit;white-space:nowrap}
+.pyh .timer.hurry{color:#fff;background:#d61f2c;border-radius:10px;padding:0 6px}
+body[data-pg=wrong] .pyh{color:var(--ink)}body[data-pg=wrong] .pyh h2{-webkit-text-stroke:0}
+body[data-pg=twins] .pyh{background:linear-gradient(115deg,#f0604e 55%,#0f9a8c 55.3%)}
+.pyhelp{grid-area:h;width:30px;height:30px;border-radius:50%;border:2.5px solid var(--ink);background:#fff;color:var(--ink);font:400 17px/1 'Lilita One','Nunito',sans-serif;cursor:pointer;padding:0;position:relative}
+.pyhelp::after{content:'';position:absolute;inset:-9px}
+.pytrack{position:absolute;left:0;right:0;bottom:0;height:7px;background:rgba(20,8,30,.35)}
+.pytrack i{display:block;height:100%;background:#fff;transform-origin:0 50%;animation:pyrun linear both}
+@keyframes pyrun{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.pysay{text-align:center;margin:12px 4px 2px!important;font-size:16.5px!important}.pysay.big{font-size:20px!important}
+.pysay.on,.pynote,.pysay.big,.pymine{background:rgba(255,253,246,.94);color:var(--ink);border-radius:16px;padding:10px 14px;margin:12px 0!important;text-align:center}
+.py mark{background:var(--accent2);color:var(--ink);border-radius:8px;padding:1px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.py mark.bad{background:#b7ee6f}
+
+/* questions and answers */
+.pyq{text-align:center;padding:4px 2px 12px}
+.pyq p{font:400 clamp(22px,6.2vw,31px)/1.16 'Lilita One','Nunito',sans-serif;margin:8px 0 0;text-wrap:balance;font-size:clamp(22px,6.2vw,31px)!important}
+.pyq.mini{padding:4px 0 0}.pyq.mini p{font-size:18px!important;color:#5f4f70}
+.pytopic{display:inline-block;font-size:13.5px;background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:3px 12px}
+.pyopts{display:grid;gap:10px}@media(min-width:560px){.pyopts{grid-template-columns:1fr 1fr}}
+.pyopt{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;min-height:58px;text-align:left;font:900 18px/1.2 'Nunito',sans-serif;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:18px;padding:7px 12px 7px 8px;box-shadow:0 4px 0 var(--ink);cursor:pointer;touch-action:manipulation;transition:transform .13s var(--eo),box-shadow .13s var(--eo),opacity .2s}
+.pyopt i{font:400 20px/34px 'Lilita One','Nunito',sans-serif;height:38px;text-align:center;border:2.5px solid var(--ink);border-radius:12px;background:#ff7a7e}
+.pyopt.o1 i{background:#7fc0ff}.pyopt.o2 i{background:#ffd23f}.pyopt.o3 i{background:#5fe3ab}
+button.pyopt:not(:disabled):active{transform:translateY(3px) scale(.98);box-shadow:0 1px 0 var(--ink)}
+button.pyopt:disabled{opacity:.5;cursor:default}button.pyopt.mine{opacity:1;background:#fff2b8;box-shadow:0 0 0 3px var(--accent),0 5px 0 3px var(--ink)}
+.pyans{font:400 clamp(28px,8vw,42px)/1.1 'Lilita One','Nunito',sans-serif;text-align:center;color:#12804c;background:#d9fbe8;border:3px solid var(--ink);border-radius:18px;padding:10px;overflow-wrap:anywhere}.pyans small{font-size:.55em}
+
+/* secrets: closed and open look the same on everybody's phone */
+.pysec{display:grid;width:100%;margin:14px 0;padding:0;border:3px solid var(--ink);border-radius:24px;background:#33214a;color:#fff;font:inherit;cursor:pointer;box-shadow:0 6px 0 var(--ink);overflow:hidden;touch-action:manipulation;transition:background-color .2s,transform .14s var(--eo)}
+.pysec:active{transform:scale(.985)}
+.pysec>span{grid-area:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:14px 14px;min-height:108px;text-align:center;transition:opacity .2s,transform .26s var(--eo)}
+.pysec b{font:400 24px/1.15 'Lilita One','Nunito',sans-serif}.pysec small{font-size:14px;opacity:.8}.pysec .pyin>span{font-size:17px;line-height:1.35}
+.pycov{background:repeating-linear-gradient(-45deg,transparent 0 16px,rgba(255,255,255,.05) 16px 32px);margin:6px;border:2.5px dashed rgba(255,255,255,.4);border-radius:18px}
+.pyin{opacity:0;visibility:hidden;transform:translateY(10px);color:var(--ink)}
+.pysec.open{background:#fffaf0}.pysec.open .pycov{opacity:0;transform:translateY(-10px)}.pysec.open .pyin{opacity:1;visibility:visible;transform:none}
+.pysec .pyword{font:400 clamp(32px,10vw,46px)/1.05 'Lilita One','Nunito',sans-serif!important;overflow-wrap:anywhere;color:#d6315c}
+.pyfacts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:left;margin:6px 0}.pyfacts i{font-style:normal;color:#6a5a78}.pyfacts u{text-decoration:none;font-weight:900}
+.pyloot{background:var(--accent2);border:2.5px solid var(--ink);border-radius:12px;padding:5px 12px}
+
+/* who has finished, and picking people */
+.pywho{background:rgba(255,253,246,.94);border-radius:18px;padding:9px 12px 10px;margin:14px 0;color:var(--ink)}
+.pywho p{margin:0 0 5px;text-align:center;font-size:15px!important}.pywho p b{font:400 19px 'Lilita One','Nunito',sans-serif;font-variant-numeric:tabular-nums}
+.pywho>div{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 6px}
+.pywho .bean{width:26px;height:32px}.pywho span{opacity:.28;filter:grayscale(1);transition:opacity .25s,transform .25s var(--eo),filter .25s}.pywho span.on{opacity:1;filter:none;transform:translateY(-3px)}.pywho span.off{opacity:.12}
+.pygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(102px,calc((100% - 20px)/3)),1fr));gap:10px;margin:12px 0}
+.pygrid.four{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;margin-bottom:2px}
+.pytile{position:relative;font:inherit;color:var(--ink);background:linear-gradient(180deg,color-mix(in srgb,var(--pc,#fff) 26%,#fff),#fff 75%);border:3px solid var(--ink);border-radius:18px;padding:6px 4px 7px;box-shadow:0 4px 0 var(--ink);cursor:pointer;touch-action:manipulation;transition:transform .14s var(--eo),box-shadow .14s var(--eo),opacity .2s;min-width:0}
+.pytile .bean{width:44px;height:54px;margin:0 auto}.pytile .pycup{width:60px;height:55px;display:block;margin:0 auto}.pytile b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pytile:not(:disabled):active{transform:scale(.95)}
+.pytile.sel{background:#ff4f7b;color:#fff;transform:translateY(-3px);box-shadow:0 7px 0 var(--ink)}
+.pytile.gone,.pytile:disabled{opacity:.35;cursor:default}
+.pytile.fan::after{content:'💗';position:absolute;top:-13px;right:-6px;font-size:25px;animation:pybeat .7s ease-in-out infinite alternate}
+@keyframes pybeat{to{transform:scale(1.18)}}
+.pybets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.pybets .btn{flex-direction:column;gap:3px;min-height:70px;font-size:21px;padding:10px 8px}
+body.party .pybets .btn.mint{background-color:#3ddc97}
+
+/* the button that moves the game on never hides under the emoji bar */
+.py #pGo:not(.pypad button){position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:8;margin-top:12px}
+.py #pGo:disabled{filter:none;background:#cdc4d4;color:#6f637a;text-shadow:none}
+#pCard #startBtn{position:sticky;bottom:14px;z-index:8}
+
+/* who got it wrong */
+.pybig{text-align:center}.pybig strong{display:block;font:400 clamp(70px,21vw,150px)/.86 'Lilita One','Nunito',sans-serif;color:#ff5257;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink);margin:2px 0 12px}.pybig h2{margin:0}
+.pyrow{display:flex;align-items:center;gap:12px;text-align:left}.pyrow .bean{flex:none}.pyrow p{font-size:19px!important;margin:0}
+.pyline{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:10px}
+.pyline>div{position:relative;text-align:center;border:3px solid var(--ink);border-radius:18px;padding:10px 6px 9px;background:#fff;min-width:0}.pyline .bean{margin:0 auto}.pyline b,.pyline small{display:block;overflow-wrap:anywhere}.pyline small{font-size:14px;color:#6a5a78}
+.pyline em{display:inline-block;font:400 15px/1 'Lilita One','Nunito',sans-serif;padding:5px 9px;margin:5px 0;border:2.5px solid var(--ink);border-radius:9px;background:#3ddc97;transform:rotate(-3deg)}.pyline .caught{background:#ffe3e3}.pyline .caught em{background:#ff5257;color:#fff}
+
+/* bean poker */
+body.party .card.pyfelt{background:radial-gradient(ellipse at 50% 20%,#2bb46f,#12764a 75%);color:#fff;box-shadow:inset 0 0 0 5px #a8672e,inset 0 0 0 7.5px var(--ink),0 6px 0 var(--ink);padding:22px 20px}
+.pyfelt .pyq p{-webkit-text-stroke:3px #0b4a2f;paint-order:stroke fill}
+.pypot{display:flex;align-items:center;justify-content:center;gap:10px}.pypot svg{width:78px}.pypot strong{font:400 46px/1 'Lilita One','Nunito',sans-serif;color:#ffd23f;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill;font-variant-numeric:tabular-nums}.pypot small{font-size:15px;max-width:70px;line-height:1.15}
+.pyhints{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pyhints>div{border:3px dashed rgba(255,255,255,.45);border-radius:14px;padding:9px 6px;text-align:center;font-size:16px;line-height:1.2;color:#d5f5e4;min-height:66px}.pyhints small{display:block;font-size:13px;opacity:.85}
+.pyhints .on{background:#fffaf0;color:var(--ink);border:3px solid var(--ink);font-weight:900;box-shadow:0 4px 0 var(--ink)}.pyhints .new{animation:pyturn .4s var(--eo) .25s both}
+@keyframes pyturn{from{opacity:0;transform:rotateX(80deg)}}
+.pyguess{text-align:center;font:400 40px/1.1 'Lilita One','Nunito',sans-serif;background:#fffaf0;color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:10px;min-height:68px;font-variant-numeric:tabular-nums}.pyguess small{font:800 18px 'Nunito',sans-serif;color:#6a5a78}
+.pypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}.pypad button{font:400 26px/1 'Lilita One','Nunito',sans-serif;height:56px;border:3px solid var(--ink);border-radius:15px;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer;touch-action:manipulation;transition:transform .1s var(--eo),box-shadow .1s}.pypad button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}.pypad #pGo{background:#ffd23f}.pypad #pGo:disabled{opacity:.45}
+.pyhand{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.pyhand>div{background:#fffaf0;border:3px solid var(--ink);border-radius:16px;padding:7px 12px;text-align:center}.pyhand small{display:block;color:#6a5a78;font-size:14px}.pyhand b{font:400 24px/1.1 'Lilita One','Nunito',sans-serif;font-variant-numeric:tabular-nums}
+.pyseats{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px 6px}.pyseats>div{text-align:center;min-width:0;border-radius:14px;padding:4px 2px;transition:opacity .25s}.pyseats .bean{width:38px;height:46px;margin:0 auto}.pyseats b,.pyseats small{display:block;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pyseats small{color:#12804c;font-variant-numeric:tabular-nums}.pyseats .out{opacity:.35;filter:grayscale(1)}.pyseats .up{background:#ffe48a}.pyseats .did{background:#d9fbe8}
+.pytable{display:grid;gap:5px}.pytable>div{display:grid;grid-template-columns:34px 1fr auto 86px;gap:9px;align-items:center;border-radius:14px;padding:4px 9px;background:rgba(43,29,58,.05)}.pytable .bean{width:30px;height:37px}.pytable b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}.pytable span{font:400 19px 'Lilita One','Nunito',sans-serif;font-variant-numeric:tabular-nums}.pytable small{font-size:14px;text-align:right;color:#6a5a78}.pytable .out{filter:grayscale(1);color:#75687f}.pytable .win{background:#ffd23f;box-shadow:inset 0 0 0 3px var(--ink)}.pytable .win small{color:var(--ink)}
+.pyfun{text-align:center;margin:12px 0 0;color:#e4faee}
+
+/* two liars */
+body.party .card.pyboards{background:linear-gradient(180deg,#fff6e3 0 58%,#c98a4b 58.3%,#a96a30);padding-bottom:14px}
+.pystage{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;align-items:end}
+.pystage>*{position:relative;font:inherit;color:var(--ink);background:none;border:3px solid transparent;border-radius:20px;padding:8px 2px 6px;text-align:center;min-width:0;transition:transform .25s var(--eo),opacity .25s}
+.pystage .bean{width:min(78px,22vw);height:auto;aspect-ratio:100/122;margin:0 auto}.pystage b{display:block;margin-top:4px;background:#fffaf0;border:2.5px solid var(--ink);border-radius:10px;font-size:15px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pystage em{display:block;font:400 15px/1.1 'Lilita One','Nunito',sans-serif;margin-top:5px;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+.pystage .dim{opacity:.45}.pystage .spk{transform:scale(1.08)}.pystage .spk::before,.pystage .gen::before{content:'';position:absolute;inset:-60px -4px 30px;background:linear-gradient(180deg,rgba(255,214,63,0),rgba(255,214,63,.65));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);z-index:-1}
+.pystage button{cursor:pointer;background:rgba(255,250,240,.9);border-color:var(--ink);box-shadow:0 5px 0 var(--ink);touch-action:manipulation}.pystage button:active{transform:scale(.96)}.pystage .sel{background:#ff8fb0}
+.pystage .lie .bean{filter:saturate(.55)}
+.pytrue{font:400 22px/1.25 'Lilita One','Nunito',sans-serif;font-size:22px!important;text-align:center;text-wrap:balance}
+.pyvotes{display:grid;gap:8px}.pyvotes>div{display:grid;grid-template-columns:minmax(64px,92px) 1fr 34px;gap:8px;align-items:center;border-radius:14px;padding:7px 10px;background:rgba(43,29,58,.06)}.pyvotes .ok{background:#ffe48a}.pyvotes span{display:flex;flex-wrap:wrap;gap:3px}.pyvotes .bean{width:25px;height:31px}.pyvotes strong{font:400 24px 'Lilita One','Nunito',sans-serif;text-align:right}.pyvotes b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* secret twins */
+.pytheme{text-align:center}.pytheme p{margin-bottom:0}
+.pyduo{display:flex;align-items:center;justify-content:center;gap:6px}.pyduo .bean{width:92px;height:112px}.pyduo i{font-style:normal;font-size:46px;animation:pybeat .7s ease-in-out infinite alternate}.pylinked{text-align:center}
+.pypairs{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:8px}.pypairs span{display:flex;border-radius:12px;background:#ffe0e6;padding:4px 6px}.pypairs .bean{width:30px;height:37px}
+.pylinks{display:grid;gap:12px;margin-top:10px}.pylinks>div{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;border:3px solid var(--ink);border-radius:18px;padding:8px 6px;background:#fff}.pylinks span,.pyalone span{text-align:center;min-width:0}.pylinks .bean,.pyalone .bean{width:44px;height:54px;margin:0 auto}.pylinks b,.pylinks small,.pyalone b,.pyalone small{display:block;overflow-wrap:anywhere;line-height:1.2}.pylinks small,.pyalone small{font-size:15px;color:#c0264f}.pylinks .fk,.pyalone .fk{color:#6a5a78}
+.pylinks em{font:400 16px/1.15 'Lilita One','Nunito',sans-serif;max-width:98px;text-align:center;border:2.5px solid var(--ink);border-radius:12px;padding:6px 8px;background:#e6dff0}.pylinks .twins{background:#e0fbef}.pylinks .twins em{background:#3ddc97}.pylinks .stolen{background:#ffe8e4}.pylinks .stolen em{background:#ff5257;color:#fff}
+.pyalone{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 8px}
+
+/* hot bean */
+.pybomb{text-align:center}.pybomb .pysvg{height:190px}.pybomb .pysvg{animation:pyhop .8s ease-in-out infinite alternate}@keyframes pyhop{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg) translateY(-5px)}}
+body[data-heat="2"] .pyh{animation:pyshiver .14s linear infinite!important}@keyframes pyshiver{0%{transform:translate(1px,0)}50%{transform:translate(-1px,1px)}100%{transform:translate(0,-1px)}}
+body[data-heat="1"] .pyh .pyart,body[data-heat="2"] .pyh .pyart{filter:drop-shadow(0 0 7px #ffd23f)}
+.pystat{background:#fffaf0;border:3px solid var(--ink);border-radius:16px;padding:9px;text-align:center;font-size:18px!important;margin:12px 0!important}
+.py-bean #pArea{margin:12px 0;min-height:290px}.py-bean .pyopts{grid-template-columns:1fr 1fr}.py-bean .pyopt{grid-template-columns:1fr;padding:12px 8px;text-align:center;min-height:64px}.py-bean .pyopt i{display:none}.py-bean #pArea.wait .pyopts{opacity:.4}
+.py-bean .pyopt.o0{background:#ffd9da}.py-bean .pyopt.o1{background:#d8ecff}.py-bean .pyopt.o2{background:#fff0b8}.py-bean .pyopt.o3{background:#d3f8e5}
+.pybad{text-align:center;background:#ffe0de;border-radius:12px;padding:6px;margin:0 0 6px!important}
+.pyl{margin:6px 0!important;line-height:1.3}
+.pyboom{text-align:center}.pyboom .bean{width:140px;height:171px;margin:0 auto}.pyboom .burnt{filter:brightness(.38) sepia(.5)}
+body.party .card.pyboom.bang{background:repeating-conic-gradient(from 6deg at 50% 38%,#ff8a1f 0 12deg,#ffd23f 12deg 24deg)}
+.pychain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.pychain span{text-align:center;width:62px}.pychain .bean{width:36px;height:44px;margin:0 auto}.pychain b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pychain i{font-style:normal;color:#e8480f}
+
+/* dodgy dealer */
+body.party .card.pystall{padding:58px 16px 18px;background:linear-gradient(180deg,#d8f7f4 0 60%,#d99a52 60.3%,#bd7c37)}
+.pystall::before{content:'';position:absolute;left:-3px;right:-3px;top:-3px;height:50px;border-radius:24px 24px 0 0;background:repeating-linear-gradient(90deg,#ff5257 0 12.5%,#fff 12.5% 25%);border:3px solid var(--ink)}
+.pyseller{display:flex;flex-direction:column;align-items:center}.pyseller .bean{width:104px;height:127px}.pyseller b{font:400 19px 'Lilita One','Nunito',sans-serif;margin-top:-4px}
+.pypaper{position:relative;background:#fffdf4;border:3px solid var(--ink);border-radius:14px;padding:14px 14px 16px;margin-top:8px;text-align:center;box-shadow:0 5px 0 var(--ink);transform:rotate(-1.2deg)}.pypaper small{color:#6a5a78;font-size:14px}.pypaper p{font:400 clamp(22px,6.4vw,30px)/1.18 'Lilita One','Nunito',sans-serif;font-size:clamp(22px,6.4vw,30px)!important;margin:4px 0 0;text-wrap:balance}
+.pystamp{position:absolute;right:-4px;top:-34px;font:400 40px/1 'Lilita One','Nunito',sans-serif;padding:7px 14px;border:5px solid;border-radius:14px;background:#fff;rotate:9deg}.pystamp.t{color:#12804c}.pystamp.f{color:#d61f2c}
+.pysides{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pysides .card{margin:0;padding:14px 10px}.pysides h3{font-size:18px}body.party .pysides .ok{background:#d9fbe8}body.party .pysides .no{background:#ffe3e0}
+.pyfaces{display:flex;flex-wrap:wrap;gap:8px 6px}.pyfaces span{width:58px;text-align:center}.pyfaces .bean{width:34px;height:42px;margin:0 auto}.pyfaces b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* customs check */
+.pydesk{display:grid;grid-template-columns:74px 1fr;gap:10px;align-items:start;border-top:2.5px dashed rgba(43,29,58,.2);padding:10px 0}.pydesk:first-of-type{border:0}
+.pydesk span{text-align:center;min-width:0}.pydesk .bean{width:34px;height:42px;margin:0 auto}.pydesk b,.pydesk small{display:block;font-size:14px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pydesk small{font-size:13px;color:#6a5a78}
+.pyoff{background:#2a74c9;color:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:5px 3px}.pyoff .bean{width:44px;height:54px}
+.pydesk>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px 6px}.pydesk>div>span{border-radius:12px;padding:4px 2px}.pydesk .now{background:#ffe48a;box-shadow:inset 0 0 0 2.5px var(--ink)}.pydesk .thru{background:#d9fbe8}.pydesk .srch{background:#ffd9d6}.pydesk .thru small,.pydesk .srch small{color:var(--ink)}
+body.party .card.pypass{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;background:linear-gradient(135deg,#24528f,#17396b);color:#fff}.pyphoto{background:#cfe8ff;border:3px solid var(--ink);border-radius:14px;padding:6px 0 2px}.pyphoto .bean{width:72px;height:88px;margin:0 auto}.pypass h2{color:#ffd23f;font-size:25px;margin:2px 0 0}.pypass small{font-size:15px}
+.pyask{margin:0}.pyask dt{font-size:16px}.pyask dd{margin:1px 0 11px;font:400 19px/1.2 'Lilita One','Nunito',sans-serif;color:#1b5fae}
+.pybags{display:grid;gap:9px;margin-top:8px}.pybags>div{display:grid;grid-template-columns:42px 1fr auto;gap:2px 10px;align-items:center;border:3px solid var(--ink);border-radius:16px;padding:7px 10px;background:#fff}.pybags .bean{width:40px;height:49px;grid-row:1/3}.pybags p{margin:1px 0 0;font-size:15.5px!important}.pybags>div>div{min-width:0}.pybags em{font:400 14px/1.1 'Lilita One','Nunito',sans-serif;max-width:86px;text-align:center;border:2.5px solid var(--ink);border-radius:10px;padding:5px 6px;background:#e9e2f0}.pybags small{font-size:14px;color:#6a5a78}.pybags .by{grid-column:2/4}.pybags .got{background:#fff0d9}.pybags .got em{background:#ff5257;color:#fff}.pybags .away{background:#ece2ff}.pybags .away em{background:#8f62ff;color:#fff}
+
+/* poisoned tea */
+.pydrink{text-align:center}.pydrink>.pycup{width:min(220px,58vw);display:block;margin:0 auto 6px}
+.pyteas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(132px,calc((100% - 10px)/2)),1fr));gap:10px;margin-top:8px}.pyteas>div{display:grid;grid-template-columns:1fr 1fr;align-items:end;text-align:center;border:3px solid var(--ink);border-radius:16px;padding:8px 6px;background:#fff}.pyteas .bean{width:46px;height:56px;margin:0 auto}.pyteas .pycup{width:58px;height:54px}.pyteas b,.pyteas small{grid-column:1/3;line-height:1.2;overflow-wrap:anywhere}.pyteas small{font-size:14px;color:#6a5a78}.pyteas .ill{background:#e2f9c4}.pyteas .green{filter:hue-rotate(60deg) saturate(.8) brightness(.95)}
+
+/* results */
+.pymine{font-size:18px!important}.pymine b{font:400 30px/1 'Lilita One','Nunito',sans-serif;margin-right:4px}
+.pydare{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}.pydare .bean{width:58px;height:71px}.pydare h2{margin:0;font-size:29px}.pywhy{opacity:.92;margin:4px 0 12px}
+body.party .card.dare{background:linear-gradient(135deg,#6a35e0,#d1326f)!important}.dare .dtext{font-size:25px!important;text-wrap:balance}.dare .btn{margin-top:14px}
+.pyscores .srow{grid-template-columns:28px 36px 1fr auto;padding:3px 8px}.pyscores .srow.me{box-shadow:inset 0 0 0 2.5px var(--accent)}.pyscores .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pyscores .pt{font-variant-numeric:tabular-nums}.pyscores .d{color:#12804c;margin:0 8px 0 0;font-size:16px}.pyscores .d.dn{color:#d61f2c}
+@media(min-width:700px){.pyscores{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.pyh{grid-template-columns:78px 1fr auto auto}.pyh .pyart{height:70px}.pyh small{font-size:15px}.pyh .timer{font-size:25px}.pyh h2{font-size:30px}}
+@media(min-width:1000px){
+body.party:not([data-pg=lobby]) main{max-width:1120px}body.party:not([data-pg=lobby]) #top{max-width:1096px}
+.py{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:repeat(9,auto) 1fr;grid-auto-flow:row dense;column-gap:16px;align-items:start}
+body.party .py>*{grid-column:2;margin:0 0 14px!important}body.party .py>.pyh,body.party .py>.pynote{grid-column:1/-1;margin-top:10px!important}
+body.party .py>.pymain{grid-column:1;grid-row:2/-1}.py:has(>.pynote:first-child)>.pymain{grid-row:3/-1}
+.pyres{grid-template-rows:auto}.pyL,.pyR{min-width:0}body.party .py>.pyL{grid-column:1}.pyL>:first-child,.pyR>:first-child{margin-top:0!important}
+.pyR .pyscores{grid-template-columns:1fr}.py #pGo:not(.pypad button){position:static}
+}
+@media(min-width:1000px) and (max-height:720px){.pypad button{height:43px}.pypad{gap:7px;margin-top:9px}.pyguess{min-height:52px;font-size:30px;padding:6px}body.party .card.pyfelt{padding:14px 20px 16px}.pyq p{font-size:26px!important}.pyq{padding-bottom:9px}.pyseller .bean{width:80px;height:98px}body.party .card.pystall{padding-top:54px}.pybomb .pysvg{height:170px}.pydrink>.pycup{width:190px}.py-bean #pArea{min-height:0}}
+@media(max-width:430px){.pybags>div{grid-template-columns:42px 1fr}.pybags .bean{grid-row:1/4}.pybags em{grid-column:2;justify-self:start;max-width:none;margin:3px 0}.pybags .by{grid-column:2}}
+@media(max-width:999px) and (max-height:700px){
+body.party .card.pyfelt{padding:13px 16px 15px}.pyguess{min-height:48px;font-size:28px;padding:6px}.pypad{gap:7px;margin-top:9px}.pypad button{height:44px;font-size:23px}
+.pyhints{margin-top:9px}.pyhints>div{min-height:52px;padding:6px}.pypot strong{font-size:36px}.pypot svg{width:62px}.pybets{gap:10px;margin:11px 0}.pybets .btn{min-height:56px;font-size:19px;padding:6px}
+.pystage .bean{width:min(54px,17vw)}.pystage em{margin-top:3px}.pyseller .bean{width:64px;height:78px}.pybomb .pysvg{height:130px}.pydrink>.pycup{width:150px}
+.py.py-liars #pGo:not(.pypad button),.py.py-dealer #pGo:not(.pypad button){position:static}
+}
+@media(prefers-reduced-motion:reduce){body.party *{animation-duration:.01s!important;animation-delay:0s!important}.pytrack i{animation-duration:inherit}}
 </style>
 </head>
 <body class="family">
@@ -847,12 +1080,15 @@ body.hungry .card.gtable{margin:10px 0;padding:10px 12px 10px;background:linear-
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="questions.js?v=15"></script>
+<script src="facts.js?v=1"></script>
 <script src="characters.js?v=25"></script>
-<script src="game.js?v=26"></script>
+<script src="game.js?v=27"></script>
 <script src="heads.js?v=22"></script>
 <script src="words.js?v=2"></script>
 <script src="charades.js?v=1"></script>
 <script src="cards.js?v=2"></script>
 <script src="hungry.js?v=1"></script>
+<script src="party.js?v=1"></script>
+<script src="partyui.js?v=1"></script>
 </body>
 </html>
